@@ -26,7 +26,7 @@ Run: uv run python scripts/find_minimal_solution_covers.py --root <entity_path> 
 
 Components
 ----------
-- how: How are the cheapest sets of solutions covering every requirement found?
+- how: How are the cheapest sets of solutions that meet every requirement picked out?
 - how_parent: iacs_scoring
 """
 
@@ -159,7 +159,7 @@ def find_covers(
 
     Components
     ----------
-    - how: How are combinations covering every requirement found?
+    - how: How are combinations that meet every requirement listed?
     """
     names = sorted(solves)
     covers = [

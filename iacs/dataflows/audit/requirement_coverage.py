@@ -2,7 +2,7 @@
 
 Components
 ----------
-- how: How is every requirement checked for a covering solution?
+- how: How is every need checked for a solution that meets it?
 - how_parent: iacs_audits
 """
 
@@ -102,7 +102,7 @@ def requirement_coverage(requirement_entities: ir.Table, solution_with_state: ir
 
     Components
     ----------
-    - how: How is each requirement matched to the solution covering it?
+    - how: How is each need matched to the solution that meets it?
     """
     req = requirement_entities
     return req.left_join(solution_with_state, "entity_id").select(

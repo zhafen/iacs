@@ -58,7 +58,7 @@ iacs_architecture_schema:
 
 iacs_scoring_schema:
     - description: Impact and cost, their budgets, and the scores derived from them.
-    - how: How are a design's benefits and costs recorded?
+    - how: How are a design's benefits and expenses recorded?
     - how_parent: iacs_architecture_schema
 
 iacs_planning_schema:
@@ -194,7 +194,7 @@ iacs_session_checkin_hook:
 
 iacs_def_iacs_component:
     - same_as: iacs_component
-    - how: How does iacs extend emc2p's components?
+    - how: How does iacs add its own kinds of facts on top of emc2p's?
     - how_parent: iacs_architecture_schema
 
 iacs_def_impact:
@@ -207,7 +207,7 @@ iacs_def_impact_budget:
     - how_parent: iacs_scoring_schema
 iacs_def_cost:
     - same_as: iacs_component.cost
-    - how: How is an entity's cost quantified?
+    - how: How is what an entity takes to build quantified?
     - how_parent: iacs_scoring_schema
 iacs_def_cost_budget:
     - same_as: iacs_component.cost_budget
@@ -257,28 +257,28 @@ iacs_def_todo:
 
 iacs_def_calls:
     - same_as: iacs_component.calls
-    - how: How is one piece of code calling another recorded?
+    - how: How is one function invoking another recorded?
     - how_parent: iacs_code_schema
 iacs_def_imports:
     - same_as: iacs_component.imports
-    - how: How is one module importing another recorded?
+    - how: How is one module depending on another's names recorded?
     - how_parent: iacs_code_schema
 
 iacs_def_audit:
     - same_as: iacs_component.audit
-    - how: How are audit findings stored?
+    - how: How are a design check's findings stored?
     - how_parent: iacs_audits
 iacs_def_audit_requirement_coverage:
     - same_as: iacs_component.audit.requirement_coverage
-    - how: How is each requirement matched to the solution covering it?
+    - how: How is each need matched to the solution that meets it?
     - how_parent: iacs_component.audit
 iacs_def_audit_traceability:
     - same_as: iacs_component.audit.traceability
-    - how: How are entities that trace to no requirement found?
+    - how: How are entities with no path back to a need found?
     - how_parent: iacs_component.audit
 iacs_def_audit_todo:
     - same_as: iacs_component.audit.todo
-    - how: How are outstanding todos found?
+    - how: How is unfinished work found?
     - how_parent: iacs_component.audit
 iacs_def_audit_invalid_field:
     - same_as: iacs_component.audit.invalid_field

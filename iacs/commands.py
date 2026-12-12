@@ -85,7 +85,7 @@ def cmd_list_component_types(reg: "Registrar") -> str:
 
     Components
     ----------
-    - how: How are existing and generatable component types listed?
+    - how: How does the AI see every kind of data it has or could generate?
     """
     loaded = reg.registry.component_types
     audit_map = available_audit_components()
@@ -182,7 +182,7 @@ def cmd_generate_report(reg: "Registrar", output_path: str = "iacs_report.html")
 
     Components
     ----------
-    - how: How was the old report generated? (deprecated)
+    - how: How was the deprecated all-in-one audit page produced?
     """
     path = reg.generate_report(output_path)
     return f"Report written to {path}"

@@ -20,7 +20,7 @@ class Registrar(_BaseRegistrar):
 
     Components
     ----------
-    - how: How does iacs extend emc2p's Registrar?
+    - how: How does iacs plug its own scoring into loading?
     """
 
     def _base_etl_module(self) -> ModuleType:
@@ -46,7 +46,7 @@ class Registrar(_BaseRegistrar):
 
         Components
         ----------
-        - how: How was the old report generated? (deprecated)
+        - how: How was the deprecated all-in-one audit page produced?
         """
         result = self.execute("audit.report", output_path=str(output_path))
         return result["report_path"]

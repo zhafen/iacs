@@ -4,7 +4,7 @@ separately as part of validation.
 
 Components
 ----------
-- how: How are impact and cost rolled up through the hierarchy?
+- how: How are benefit and expense rolled up through the hierarchy?
 - how_parent: iacs_scoring
 """
 

@@ -2,7 +2,7 @@
 
 Components
 ----------
-- how: How is every entity checked for tracing back to a requirement?
+- how: How is every entity checked for a path back to a need?
 - how_parent: iacs_audits
 """
 
@@ -32,7 +32,7 @@ def all_entities(entity_id: ir.Table) -> ibis.expr.types.Table:
 
     Components
     ----------
-    - how: How are all entities collected?
+    - how: How is every recorded id collected?
     """
     return entity_id.select(entity_id["value"].name("entity_id")).distinct()
 
@@ -100,7 +100,7 @@ def orphan_entities(
 
     Components
     ----------
-    - how: How are entities that trace to no requirement found?
+    - how: How are entities with no path back to a need found?
     """
     return all_entities.filter(
         ~all_entities.entity_id.isin(req_entities.entity_id)

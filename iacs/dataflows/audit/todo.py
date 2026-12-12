@@ -48,7 +48,7 @@ def todo(todo_table: ibis.expr.types.Table | None) -> ibis.expr.types.Table:
 
     Components
     ----------
-    - how: How are outstanding todos found?
+    - how: How is unfinished work found?
     """
     if todo_table is None:
         return ibis.memtable(

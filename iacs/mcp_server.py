@@ -102,7 +102,7 @@ def load_manifest(manifest_paths: list[str], ctx: Context) -> str:
         manifest_paths: List of paths to manifest directories.
     """
     __iacs__ = {
-        "how": "How is a manifest loaded?",
+        "how": "How does the AI open a design from files?",
     }
     reg = Registrar.from_manifest(manifest_paths)
     _registrars[ctx.request_context.session] = reg
@@ -144,7 +144,7 @@ def list_component_types(ctx: Context) -> str:
     registry and must first be generated with run_dataflow.
     """
     __iacs__ = {
-        "how": "How are existing and generatable component types listed?",
+        "how": "How does the AI see every kind of data it has or could generate?",
     }
     return cmd_list_component_types(_get_registrar(ctx))
 
@@ -273,7 +273,7 @@ def generate_report(ctx: Context, output_path: str = "iacs_report.html") -> str:
             "iacs_report.html").
     """
     __iacs__ = {
-        "how": "How was the old report generated? (deprecated)",
+        "how": "How was the deprecated all-in-one audit page produced?",
     }
     return cmd_generate_report(_get_registrar(ctx), output_path)
 

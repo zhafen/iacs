@@ -10,7 +10,7 @@ dataflow is kept only for callers that still depend on it.
 
 Components
 ----------
-- how: How was the old audit report rendered? (deprecated)
+- how: How was the deprecated all-in-one audit page rendered?
 - how_parent: iacs_audits
 """
 
