@@ -1,3 +1,10 @@
+"""Tests for .claude/hooks/session-checkin.sh's periodic check-in prompt.
+
+Components
+----------
+- how: How is the session check-in hook checked?
+- how_parent: iacs_tooling_tests
+"""
 import base64
 import os
 import json

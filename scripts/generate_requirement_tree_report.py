@@ -21,6 +21,11 @@ both the page title and a masthead at the top of the document, so it's
 never ambiguous which tree a given report was generated from.
 
 Run: uv run python scripts/generate_requirement_tree_report.py --root <entity_key> [--manifest DIR ...] [--output PATH] [--fragment]
+
+Components
+----------
+- how: How are requirements and every candidate solution reported?
+- how_parent: iacs_views
 """
 
 from __future__ import annotations
@@ -54,6 +59,10 @@ def load_subtree(registrar, root_key: str) -> dict:
     load_dependencies_data so they don't leak in as bogus requirement-
     typed nodes (see story-simulator's own DEPENDENCIES_MARKER exclusion,
     which this mirrors).
+
+    Components
+    ----------
+    - how: How is the requirement/solution tree loaded?
     """
     from emc2p.dataflows.derive.resolve_paths import (
         components_with_resolved_paths,
@@ -230,7 +239,12 @@ def load_dependencies_data(registrar, root_key: str) -> dict | None:
     """Implementation entities under root_key.dependencies, if that child
     exists -- same shape/convention as story-simulator's own
     dependencies: subtree. Returns None (no Dependencies section) if the
-    root has no such child."""
+    root has no such child.
+
+    Components
+    ----------
+    - how: How are implementation dependencies loaded?
+    """
     from emc2p.dataflows.derive.resolve_paths import (
         components_with_resolved_paths,
         fields_of_type_entity_ref,

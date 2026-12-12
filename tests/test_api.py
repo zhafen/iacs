@@ -1,3 +1,10 @@
+"""Tests for app.py's HTTP component-table endpoint.
+
+Components
+----------
+- how: How is the HTTP app checked?
+- how_parent: iacs_interface_tests
+"""
 import pytest
 from fastapi.testclient import TestClient
 

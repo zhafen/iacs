@@ -1,4 +1,10 @@
-"""Tests for the audit.requirement_coverage dataflow."""
+"""Tests for the audit.requirement_coverage dataflow.
+
+Components
+----------
+- how: How is the coverage audit checked?
+- how_parent: iacs_dataflow_tests
+"""
 
 from emc2p.registry import Registry
 from iacs.registrar import Registrar

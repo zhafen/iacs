@@ -7,6 +7,11 @@ opened directly in a browser -- but the tree shows requirement names only,
 with no candidate solutions at all. For an actual requirement/solution
 report, use ``scripts/generate_requirement_tree_report.py`` instead; this
 dataflow is kept only for callers that still depend on it.
+
+Components
+----------
+- how: How was the old audit report rendered? (deprecated)
+- how_parent: iacs_audits
 """
 
 import html
@@ -32,12 +37,22 @@ _D3_JS_PATH = Path(__file__).resolve().parents[2] / "static" / "d3.v7.min.js"
 
 @extract_fields({ct: ir.Table for ct in INPUT_COMPONENT_TYPES})
 def components(registry: Registry) -> dict:
-    """Give access to the components needed by this dataflow."""
+    """Give access to the components needed by this dataflow.
+
+    Components
+    ----------
+    - how: How does the report get its input tables?
+    """
     return {ct: registry.get(ct) for ct in INPUT_COMPONENT_TYPES}
 
 
 def requirement_tree_data(registry: Registry) -> dict:
-    """Build the navigable requirement tree as a D3-hierarchy-ready dict."""
+    """Build the navigable requirement tree as a D3-hierarchy-ready dict.
+
+    Components
+    ----------
+    - how: How is the requirement tree built for the report?
+    """
     return build_requirement_forest(registry)
 
 
@@ -56,6 +71,10 @@ def cost_impact_data(resolved_impact_cost: ir.Table, entity_id: ir.Table) -> lis
     -------
     list[dict]
         Rows sorted by label, each with keys: label, impact, cost, diff, ratio.
+
+    Components
+    ----------
+    - how: How is the cost-impact scatter built?
     """
     df = resolved_impact_cost.to_pandas()
     if df.empty:
@@ -126,6 +145,10 @@ def report_html(requirement_tree_data: dict, cost_impact_data: list[dict]) -> st
     -------
     str
         The rendered HTML document.
+
+    Components
+    ----------
+    - how: How is the report rendered?
     """
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     out = _TEMPLATE
@@ -152,6 +175,10 @@ def report_path(report_html: str, output_path: str = "iacs_report.html") -> str:
     -------
     str
         The path the report was written to.
+
+    Components
+    ----------
+    - how: How is the report saved?
     """
     path = Path(output_path)
     if path.parent != Path("."):

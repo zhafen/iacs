@@ -1,4 +1,10 @@
-"""Tests for the MCP server tools."""
+"""Tests for the MCP server tools.
+
+Components
+----------
+- how: How are the MCP tools checked?
+- how_parent: iacs_interface_tests
+"""
 
 import yaml
 import pytest

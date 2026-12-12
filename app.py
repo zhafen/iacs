@@ -1,3 +1,10 @@
+"""Minimal FastAPI app serving a manifest's component tables over HTTP.
+
+Components
+----------
+- how: How can a browser query a registry?
+- how_parent: iacs_interfaces
+"""
 from contextlib import asynccontextmanager
 from pathlib import Path
 

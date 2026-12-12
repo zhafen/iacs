@@ -1,4 +1,10 @@
-"""MCP server exposing iacs registry tools."""
+"""MCP server exposing iacs registry tools.
+
+Components
+----------
+- how: How does an AI host design and audit an architecture?
+- how_parent: iacs_interfaces
+"""
 from __future__ import annotations
 
 import weakref
@@ -82,6 +88,9 @@ def get_manifest_path() -> str:
     Also shows the environment variable name used to configure a default
     manifest path at startup.
     """
+    __iacs__ = {
+        "how": "How does the AI see which manifest is loaded?",
+    }
     return get_manifest_path_str()
 
 
@@ -92,6 +101,9 @@ def load_manifest(manifest_paths: list[str], ctx: Context) -> str:
     Args:
         manifest_paths: List of paths to manifest directories.
     """
+    __iacs__ = {
+        "how": "How is a manifest loaded?",
+    }
     reg = Registrar.from_manifest(manifest_paths)
     _registrars[ctx.request_context.session] = reg
     paths_str = ", ".join(repr(p) for p in manifest_paths)
@@ -115,6 +127,9 @@ def load_database(database_url: str, ctx: Context) -> str:
         database_url: A URL or filesystem path resolvable by `ibis.connect`
             (the same kind of value IACS_DATABASE_URL accepts).
     """
+    __iacs__ = {
+        "how": "How is a saved registry opened?",
+    }
     reg = Registrar.load(database_url)
     _registrars[ctx.request_context.session] = reg
     return f"Connected to database registry at {database_url!r}. Component types: {reg.registry.component_types}"
@@ -128,6 +143,9 @@ def list_component_types(ctx: Context) -> str:
     view_entity. Audit components listed as "available" are not yet in the
     registry and must first be generated with run_dataflow.
     """
+    __iacs__ = {
+        "how": "How are existing and generatable component types listed?",
+    }
     return cmd_list_component_types(_get_registrar(ctx))
 
 
@@ -140,6 +158,9 @@ def view_component(component_type: str, ctx: Context, format: str = "csv") -> st
         format: Output format — "csv" (default) or "markdown" for a
             human-readable table.
     """
+    __iacs__ = {
+        "how": "How does the AI see one component type?",
+    }
     return cmd_view_component(_get_registrar(ctx), component_type, format)
 
 
@@ -152,6 +173,9 @@ def view_entity(entity_id: str, ctx: Context, format: str = "markdown") -> str:
             "feeding_system.feed_cats").
         format: Output format — "markdown" (default) or "csv".
     """
+    __iacs__ = {
+        "how": "How does the AI see one entity?",
+    }
     return cmd_view_entity(_get_registrar(ctx), entity_id, format)
 
 
@@ -169,6 +193,9 @@ def review_components(ctx: Context, limit: int = 20) -> str:
     Args:
         limit: Max sample rows shown per component type (default 20).
     """
+    __iacs__ = {
+        "how": "How does the AI keep component types from sprawling?",
+    }
     return cmd_review_components(_get_registrar(ctx), limit)
 
 
@@ -187,6 +214,9 @@ def merge_yaml(yaml_string: str, ctx: Context) -> str:
     Args:
         yaml_string: Entity-first YAML content to merge.
     """
+    __iacs__ = {
+        "how": "How does the AI record design decisions?",
+    }
     return cmd_merge_yaml(_get_registrar(ctx), yaml_string)
 
 
@@ -202,6 +232,9 @@ def run_dataflow(name: str, ctx: Context) -> str:
         name: Dotted module path relative to iacs.dataflows
             (e.g. "audit.requirement_coverage").
     """
+    __iacs__ = {
+        "how": "How does the AI run an audit or derivation?",
+    }
     return cmd_run_dataflow(_get_registrar(ctx), name)
 
 
@@ -216,6 +249,9 @@ def refresh(ctx: Context) -> str:
 
     Returns a summary listing each file that was written.
     """
+    __iacs__ = {
+        "how": "How are source files rewritten in normalized form?",
+    }
     return cmd_refresh(_get_registrar(ctx))
 
 
@@ -236,6 +272,9 @@ def generate_report(ctx: Context, output_path: str = "iacs_report.html") -> str:
         output_path: File path to write the report to (default:
             "iacs_report.html").
     """
+    __iacs__ = {
+        "how": "How was the old report generated? (deprecated)",
+    }
     return cmd_generate_report(_get_registrar(ctx), output_path)
 
 
@@ -247,6 +286,9 @@ def describe_format() -> str:
     required structure, built-in component types, and formatting rules.
     Sourced from the iacs builtins directory.
     """
+    __iacs__ = {
+        "how": "How does the AI learn the EC format?",
+    }
     return _build_format_description()
 
 
@@ -261,6 +303,9 @@ def validate_yaml(yaml_string: str) -> str:
     Args:
         yaml_string: Raw YAML text in entity-first format.
     """
+    __iacs__ = {
+        "how": "How does the AI check YAML before writing it?",
+    }
     return _validate_yaml_string(yaml_string)
 
 

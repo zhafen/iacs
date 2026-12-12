@@ -1,6 +1,12 @@
 """Smoke tests that verify the installed package is importable and the entry
 point script runs.  These catch packaging gaps (missing sub-packages, missing
-data files) that unit tests running against the source tree cannot detect."""
+data files) that unit tests running against the source tree cannot detect.
+
+Components
+----------
+- how: How is the installed package checked?
+- how_parent: iacs_interface_tests
+"""
 
 import subprocess
 import sys

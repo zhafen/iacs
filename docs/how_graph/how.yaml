@@ -1,0 +1,286 @@
+file_info:
+    - description: >
+          iacs's how graph: start at the mission and keep asking how it
+          gets done, until the answers are real files, functions and
+          component definitions. Each entity states its own need as a
+          ((how)) question and names the entity it serves with
+          ((how_parent)) (both defined in emc2p's builtins/how_graph.yaml).
+          The concept entities here are the upper levels; Python modules
+          and functions carry their own ((how)) and ((how_parent)) in their
+          docstring Components sections (MCP tools, whose docstrings are
+          their tool descriptions, in ``__iacs__``), with code containment
+          as the default parent. iacs's builtin component definitions are
+          adopted here through ((same_as)). Files that aren't loadable
+          entities get small stand-ins with a ((source_file)).
+
+          The links into emc2p's own graph (iacs stores everything in an
+          emc2p registry) live in docs/how_graph_joins/, loaded only
+          together with emc2p's docs/how_graph, since a ((same_as)) whose
+          target isn't loaded is an error.
+
+          Load with (paths relative to the repo; ``py:`` = Python files only):
+          docs/how_graph iacs/builtins/components.yaml py:iacs py:scripts
+          py:tests py:docs app.py (see emc2p's
+          apps/entity_graph/build_how_tree.py).
+    - file_info
+
+# ---------------------------------------------------------------------------
+# Root and top-level split
+# ---------------------------------------------------------------------------
+
+iacs_mission:
+    - description: >
+          Be a powerful tool for solutions architecture: let architects
+          design arbitrary infrastructure in a code-first format, weigh
+          candidate solutions against requirements, and keep the design
+          documented end to end, without system-specific syntax.
+
+iacs_function:
+    - description: What iacs does for an architect (or an AI working with one).
+    - how: How does iacs deliver this?
+    - how_parent: iacs_mission
+
+iacs_quality:
+    - description: How iacs checks and maintains itself.
+    - how: How do we make sure it does that well?
+    - how_parent: iacs_mission
+
+# ---------------------------------------------------------------------------
+# Function
+# ---------------------------------------------------------------------------
+
+iacs_architecture_schema:
+    - description: >
+          iacs's component types on top of emc2p's generic requirement and
+          solution types: scoring, planning and code structure.
+    - how: How is an architecture described?
+    - how_parent: iacs_function
+
+iacs_scoring_schema:
+    - description: Impact and cost, their budgets, and the scores derived from them.
+    - how: How are a design's benefits and costs recorded?
+    - how_parent: iacs_architecture_schema
+
+iacs_planning_schema:
+    - description: Missions, tasks, work state, acceptance criteria and todos.
+    - how: How is the work to build a design planned and tracked?
+    - how_parent: iacs_architecture_schema
+
+iacs_code_schema:
+    - description: Calls and imports between pieces of existing code.
+    - how: How is existing code's structure recorded?
+    - how_parent: iacs_architecture_schema
+
+iacs_registry:
+    - description: >
+          An emc2p registry, loaded through iacs's own Registrar so iacs's
+          derived scores are computed on every load.
+    - how: How are architectures stored, loaded and queried?
+    - how_parent: iacs_function
+
+iacs_scoring:
+    - description: >
+          Impact flows from requirement priorities, cost sums over
+          descendants, and both are normalized by budgets.
+    - how: How are candidate solutions weighed against each other?
+    - how_parent: iacs_function
+
+iacs_audits:
+    - description: Dataflows that store their findings back into the registry as components.
+    - how: How is a design checked for gaps?
+    - how_parent: iacs_function
+
+iacs_views:
+    - description: Requirement trees, solution reports and code diagrams.
+    - how: How do architects see a design?
+    - how_parent: iacs_function
+
+iacs_viewer_templates:
+    - description: The D3 tree viewer and its page templates.
+    - source_file: static
+    - how: How are the interactive views rendered?
+    - how_parent: iacs_views
+
+iacs_interfaces:
+    - description: An MCP server for AI hosts, a CLI, and a small HTTP app, all over shared commands.
+    - how: How do people and AI work with iacs?
+    - how_parent: iacs_function
+
+iacs_format_guide:
+    - description: The EC format, self-documented in the format itself; describe_format serves it.
+    - source_file: iacs/iacs_manifest/format_guide.yaml
+    - how: How does an AI learn to write iacs data?
+    - how_parent: iacs_interfaces
+
+iacs_ai_quality_guide:
+    - description: Best practices for keeping AI-written architecture data accurate.
+    - source_file: iacs/iacs_manifest/ai_quality_best_practices.yaml
+    - how: How is AI-written data kept trustworthy?
+    - how_parent: iacs_interfaces
+
+# ---------------------------------------------------------------------------
+# Quality
+# ---------------------------------------------------------------------------
+
+iacs_verification:
+    - description: Fast unit tests, slow end-to-end tests and human-vetted cases.
+    - how: How do we know iacs works?
+    - how_parent: iacs_quality
+
+iacs_dataflow_tests:
+    - description: Tests of the Registrar wiring and the audit dataflows.
+    - how: How are the dataflows checked?
+    - how_parent: iacs_verification
+
+iacs_interface_tests:
+    - description: Tests of the MCP server, CLI, HTTP app, packaging and startup time.
+    - how: How are the interfaces checked?
+    - how_parent: iacs_verification
+
+iacs_view_tests:
+    - description: Tests of the requirement tree and architecture diagrams.
+    - how: How are the views checked?
+    - how_parent: iacs_verification
+
+iacs_tooling_tests:
+    - description: Tests of the git and session hooks.
+    - how: How are the hooks checked?
+    - how_parent: iacs_verification
+
+iacs_dev_tooling:
+    - description: Hooks, docs and self-description used while developing, not at runtime.
+    - how: How is development kept on track?
+    - how_parent: iacs_quality
+
+iacs_self_architecture:
+    - description: iacs's own requirements and solutions, written in iacs's own format.
+    - source_file: iacs/iacs_manifest/iacs.yaml
+    - how: How are iacs's own requirements and solutions tracked?
+    - how_parent: iacs_dev_tooling
+
+iacs_project_notes:
+    - description: History, architecture diagrams and prioritization reflections.
+    - source_file: docs/manifest
+    - how: How are decisions and history kept?
+    - how_parent: iacs_dev_tooling
+
+iacs_docs_site:
+    - description: The documentation site and the scripts that generate its pages.
+    - source_file: docs
+    - how: How is iacs documented for users?
+    - how_parent: iacs_dev_tooling
+
+iacs_pre_commit_hook:
+    - description: Runs the PR-size check before each commit.
+    - source_file: .githooks/pre-commit
+    - how: How are the checks run automatically?
+    - how_parent: iacs_dev_tooling
+
+iacs_pr_size_hook:
+    - description: Warns when a branch's diff grows past a reviewable size.
+    - source_file: scripts/check-pr-size.sh
+    - how: How are PRs kept reviewable?
+    - how_parent: iacs_pre_commit_hook
+
+iacs_session_checkin_hook:
+    - description: Periodically asks a Claude Code session to check its scope with the user.
+    - source_file: .claude/hooks/session-checkin.sh
+    - how: How do long sessions stay on scope?
+    - how_parent: iacs_dev_tooling
+
+# ---------------------------------------------------------------------------
+# iacs's builtin component definitions, adopted through same_as
+# ---------------------------------------------------------------------------
+
+iacs_def_iacs_component:
+    - same_as: iacs_component
+    - how: How does iacs extend emc2p's components?
+    - how_parent: iacs_architecture_schema
+
+iacs_def_impact:
+    - same_as: iacs_component.impact
+    - how: How is an entity's benefit quantified?
+    - how_parent: iacs_scoring_schema
+iacs_def_impact_budget:
+    - same_as: iacs_component.impact_budget
+    - how: How are different kinds of impact made comparable?
+    - how_parent: iacs_scoring_schema
+iacs_def_cost:
+    - same_as: iacs_component.cost
+    - how: How is an entity's cost quantified?
+    - how_parent: iacs_scoring_schema
+iacs_def_cost_budget:
+    - same_as: iacs_component.cost_budget
+    - how: How are different kinds of cost made comparable?
+    - how_parent: iacs_scoring_schema
+iacs_def_entity_depth:
+    - same_as: iacs_component.entity_depth
+    - how: How deep is an entity in the hierarchy?
+    - how_parent: iacs_scoring_schema
+iacs_def_normalized_cost_total:
+    - same_as: iacs_component.normalized_cost_total
+    - how: How is an entity's total cost, descendants included, recorded?
+    - how_parent: iacs_scoring_schema
+iacs_def_priority_product:
+    - same_as: iacs_component.priority_product
+    - how: How important is an entity, given its ancestors?
+    - how_parent: iacs_scoring_schema
+iacs_def_resolved_impact_cost:
+    - same_as: iacs_component.resolved_impact_cost
+    - how: How do an entity's impact and cost compare?
+    - how_parent: iacs_scoring_schema
+
+iacs_def_mission:
+    - same_as: iacs_component.mission
+    - how: How is the official requirement tree's root marked?
+    - how_parent: iacs_planning_schema
+iacs_def_task:
+    - same_as: iacs_component.task
+    - how: How is a piece of work to be done recorded?
+    - how_parent: iacs_planning_schema
+iacs_def_work_state:
+    - same_as: iacs_component.work_state
+    - how: How far along is an entity's implementation?
+    - how_parent: iacs_planning_schema
+iacs_def_acceptance_criteria:
+    - same_as: iacs_component.acceptance_criteria
+    - how: How do we know a piece of work is done?
+    - how_parent: iacs_planning_schema
+iacs_def_long_description:
+    - same_as: iacs_component.long_description
+    - how: How is extra detail kept when the description stays short?
+    - how_parent: iacs_planning_schema
+iacs_def_todo:
+    - same_as: iacs_component.todo
+    - how: How is something still to address recorded?
+    - how_parent: iacs_planning_schema
+
+iacs_def_calls:
+    - same_as: iacs_component.calls
+    - how: How is one piece of code calling another recorded?
+    - how_parent: iacs_code_schema
+iacs_def_imports:
+    - same_as: iacs_component.imports
+    - how: How is one module importing another recorded?
+    - how_parent: iacs_code_schema
+
+iacs_def_audit:
+    - same_as: iacs_component.audit
+    - how: How are audit findings stored?
+    - how_parent: iacs_audits
+iacs_def_audit_requirement_coverage:
+    - same_as: iacs_component.audit.requirement_coverage
+    - how: How is each requirement matched to the solution covering it?
+    - how_parent: iacs_component.audit
+iacs_def_audit_traceability:
+    - same_as: iacs_component.audit.traceability
+    - how: How are entities that trace to no requirement found?
+    - how_parent: iacs_component.audit
+iacs_def_audit_todo:
+    - same_as: iacs_component.audit.todo
+    - how: How are outstanding todos found?
+    - how_parent: iacs_component.audit
+iacs_def_audit_invalid_field:
+    - same_as: iacs_component.audit.invalid_field
+    - how: How are values that failed their schema recorded?
+    - how_parent: iacs_component.audit

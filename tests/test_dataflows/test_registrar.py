@@ -4,6 +4,11 @@ derive pipeline, dataflow package/builtins registration, generate_report).
 Generic Registrar/Registry behavior (execute, outputs, save/load, manifest
 loading, updates, ...) is covered by emc2p's own test suite -- this module
 only covers what iacs adds on top.
+
+Components
+----------
+- how: How is iacs's Registrar wiring checked?
+- how_parent: iacs_dataflow_tests
 """
 
 from pathlib import Path

@@ -2,6 +2,11 @@
 
 Run with: uv run pytest tests/test_startup_performance.py -v -s
 The -s flag shows the timing output printed by each test.
+
+Components
+----------
+- how: How is MCP startup time kept low?
+- how_parent: iacs_interface_tests
 """
 
 import subprocess

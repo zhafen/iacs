@@ -1,4 +1,10 @@
-"""Hamilton DAG for the requirement coverage audit."""
+"""Hamilton DAG for the requirement coverage audit.
+
+Components
+----------
+- how: How is every requirement checked for a covering solution?
+- how_parent: iacs_audits
+"""
 
 from hamilton.function_modifiers import extract_fields
 import ibis
@@ -12,7 +18,12 @@ INPUT_COMPONENT_TYPES = ["requirement_priority", "solution", "requirement", "sta
 
 @extract_fields({ct: ir.Table for ct in INPUT_COMPONENT_TYPES})
 def components(registry: Registry) -> dict:
-    """Give access to the components needed by this dataflow."""
+    """Give access to the components needed by this dataflow.
+
+    Components
+    ----------
+    - how: How does the audit get its input tables?
+    """
     return {ct: registry.get(ct) for ct in INPUT_COMPONENT_TYPES}
 
 
@@ -21,6 +32,10 @@ def solution_with_state(solution: ir.Table, status: ir.Table) -> ir.Table:
 
     solution.value_eid is populated by derive_components based on the entity_ref
     field declared for the solution component in builtins/components.yaml.
+
+    Components
+    ----------
+    - how: How are solutions joined to their requirements and state?
     """
     if "value_eid" not in solution.columns:
         return ibis.memtable(
@@ -56,6 +71,10 @@ def requirement_entities(
       (``entity_id``) or the thing requiring it (``value_eid``). Without
       this, an entity identified only through ``requirement of`` (e.g.
       null_value_representation in iacs.yaml) never shows up here at all.
+
+    Components
+    ----------
+    - how: How are requirements identified?
     """
     tagged = requirement_priority.select("entity_id").distinct()
 
@@ -79,7 +98,12 @@ def requirement_entities(
 
 
 def requirement_coverage(requirement_entities: ir.Table, solution_with_state: ir.Table) -> ir.Table:
-    """For each requirement, show which solution covers it and its status."""
+    """For each requirement, show which solution covers it and its status.
+
+    Components
+    ----------
+    - how: How is each requirement matched to the solution covering it?
+    """
     req = requirement_entities
     return req.left_join(solution_with_state, "entity_id").select(
         ibis._.entity_id,
@@ -89,7 +113,12 @@ def requirement_coverage(requirement_entities: ir.Table, solution_with_state: ir
 
 
 def updated_registry(registry: Registry, requirement_coverage: ir.Table) -> Registry:
-    """Store the requirement coverage audit result as a component in the registry."""
+    """Store the requirement coverage audit result as a component in the registry.
+
+    Components
+    ----------
+    - how: How is the result stored?
+    """
     registry.update({"requirement_coverage": requirement_coverage})
     return registry
 

@@ -12,6 +12,11 @@ is itself a qualifying entity -- see that module's ``_make_components``):
   entity by entity -- the zoomed-in trace, not collapsed, and keeping
   same-file edges the overview graph drops as uninformative at that
   granularity.
+
+Components
+----------
+- how: How is existing code's call and import structure drawn?
+- how_parent: iacs_views
 """
 
 from pathlib import Path
@@ -111,6 +116,10 @@ def build_architecture_graph(registrar: Registrar) -> dict:
         fallback), which can collide across files (e.g. two projects'
         own top-level ``tests/conftest.py`` both alias to
         ``tests.conftest``) without that ever merging their nodes.
+
+    Components
+    ----------
+    - how: How are files linked by calls and imports?
     """
     entity_id_df = registrar.get("entity_id").to_pandas()
     if "filepath" in entity_id_df.columns:
@@ -166,6 +175,10 @@ def render_mermaid(graph: dict, direction: str = "LR") -> str:
 
     Returns:
         Mermaid ``flowchart`` source text.
+
+    Components
+    ----------
+    - how: How is the file graph drawn?
     """
     lines = [f"flowchart {direction}"]
     if not graph["nodes"]:
@@ -229,6 +242,10 @@ def build_call_reachability(registrar: Registrar, root: str, max_depth: int | No
 
     Raises:
         ValueError: If ``root`` doesn't resolve to exactly one entity.
+
+    Components
+    ----------
+    - how: How is everything one function reaches found?
     """
     entity_id_df = registrar.get("entity_id").to_pandas()
     candidates = candidate_entity_ids(root, entity_id_df)
@@ -395,6 +412,10 @@ def render_reachability_mermaid(graph: dict, direction: str = "TB") -> str:
 
     Returns:
         Mermaid ``flowchart`` source text.
+
+    Components
+    ----------
+    - how: How is reachability drawn?
     """
     # Transparent cluster backgrounds were tried here as part of tracking
     # down a boundary-crossing-edge rendering bug (see this function's own
