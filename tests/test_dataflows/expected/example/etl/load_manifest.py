@@ -135,29 +135,6 @@ entity_id_table = pd.DataFrame(
     ]
 )
 
-component_type_table = pd.DataFrame(
-    [
-        {
-            "entity_id": main_req_id,
-            "component_index": 0,
-            "component_type": "description",
-            "modifier": None,
-        },
-        {
-            "entity_id": feed_cats_req_id,
-            "component_index": 1,
-            "component_type": "alias",
-            "modifier": None,
-        },
-        {
-            "entity_id": feed_cats_soln_id,
-            "component_index": 2,
-            "component_type": "solution",
-            "modifier": "of",
-        },
-    ]
-)
-
 component_tables = {
     "description": pd.DataFrame(
         [

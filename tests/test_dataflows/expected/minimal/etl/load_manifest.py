@@ -55,29 +55,6 @@ entity_id_table = pd.DataFrame(
     ]
 )
 
-component_type_table = pd.DataFrame(
-    [
-        {
-            "entity_id": dhash("examples/minimal/minimal.yaml:my_requirement"),
-            "component_index": 0,
-            "component_type": "description",
-            "modifier": None,
-        },
-        {
-            "entity_id": dhash("examples/minimal/minimal.yaml:my_requirement"),
-            "component_index": 2,
-            "component_type": "solution",
-            "modifier": None,
-        },
-        {
-            "entity_id": dhash("examples/minimal/minimal.yaml:my_infrastructure"),
-            "component_index": 0,
-            "component_type": "description",
-            "modifier": None,
-        },
-    ]
-)
-
 component_tables = {
     "description": pd.DataFrame(
         [
