@@ -20,7 +20,7 @@ class Registrar(_BaseRegistrar):
 
     Components
     ----------
-    - how: How does iacs plug its own scoring into loading?
+    - how: How does iacs plug scoring into loading?
     """
 
     def _base_etl_module(self) -> ModuleType:

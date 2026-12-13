@@ -22,7 +22,7 @@ def components(registry: Registry) -> dict:
 
     Components
     ----------
-    - how: How does the audit get its input tables?
+    - how: How does the audit get input tables?
     """
     return {ct: registry.get(ct) for ct in INPUT_COMPONENT_TYPES}
 

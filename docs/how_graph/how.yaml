@@ -37,12 +37,12 @@ iacs_mission:
 
 iacs_function:
     - description: What iacs does for an architect (or an AI working with one).
-    - how: How does iacs deliver this?
+    - how: How does iacs deliver on the mission?
     - how_parent: iacs_mission
 
 iacs_quality:
     - description: How iacs checks and maintains itself.
-    - how: How do we make sure it does that well?
+    - how: How is iacs kept reliable, correct and pleasant to use?
     - how_parent: iacs_mission
 
 # ---------------------------------------------------------------------------
@@ -124,7 +124,7 @@ iacs_ai_quality_guide:
 
 iacs_verification:
     - description: Fast unit tests, slow end-to-end tests and human-vetted cases.
-    - how: How do we know iacs works?
+    - how: How is iacs shown to work?
     - how_parent: iacs_quality
 
 iacs_dataflow_tests:
@@ -194,7 +194,7 @@ iacs_session_checkin_hook:
 
 iacs_def_iacs_component:
     - same_as: iacs_component
-    - how: How does iacs add its own kinds of facts on top of emc2p's?
+    - how: How does iacs add new kinds of facts on top of emc2p's?
     - how_parent: iacs_architecture_schema
 
 iacs_def_impact:
@@ -223,7 +223,7 @@ iacs_def_normalized_cost_total:
     - how_parent: iacs_scoring_schema
 iacs_def_priority_product:
     - same_as: iacs_component.priority_product
-    - how: How important is an entity, given its ancestors?
+    - how: How important is an entity, given the entity's ancestors?
     - how_parent: iacs_scoring_schema
 iacs_def_resolved_impact_cost:
     - same_as: iacs_component.resolved_impact_cost
@@ -244,7 +244,7 @@ iacs_def_work_state:
     - how_parent: iacs_planning_schema
 iacs_def_acceptance_criteria:
     - same_as: iacs_component.acceptance_criteria
-    - how: How do we know a piece of work is done?
+    - how: How is a piece of work known to be done?
     - how_parent: iacs_planning_schema
 iacs_def_long_description:
     - same_as: iacs_component.long_description
@@ -270,7 +270,7 @@ iacs_def_audit:
     - how_parent: iacs_audits
 iacs_def_audit_requirement_coverage:
     - same_as: iacs_component.audit.requirement_coverage
-    - how: How is each need matched to the solution that meets it?
+    - how: How is each need matched to a solution that meets the need?
     - how_parent: iacs_component.audit
 iacs_def_audit_traceability:
     - same_as: iacs_component.audit.traceability
@@ -282,5 +282,5 @@ iacs_def_audit_todo:
     - how_parent: iacs_component.audit
 iacs_def_audit_invalid_field:
     - same_as: iacs_component.audit.invalid_field
-    - how: How are values that failed their schema recorded?
+    - how: How are values that failed the declared schema recorded?
     - how_parent: iacs_component.audit

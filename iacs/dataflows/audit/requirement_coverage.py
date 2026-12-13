@@ -2,7 +2,7 @@
 
 Components
 ----------
-- how: How is every need checked for a solution that meets it?
+- how: How is every need checked for at least one solution?
 - how_parent: iacs_audits
 """
 
@@ -22,7 +22,7 @@ def components(registry: Registry) -> dict:
 
     Components
     ----------
-    - how: How does the audit get its input tables?
+    - how: How does the audit get input tables?
     """
     return {ct: registry.get(ct) for ct in INPUT_COMPONENT_TYPES}
 
@@ -35,7 +35,7 @@ def solution_with_state(solution: ir.Table, status: ir.Table) -> ir.Table:
 
     Components
     ----------
-    - how: How are solutions joined to their requirements and state?
+    - how: How are solutions joined to the requirements met and the work state?
     """
     if "value_eid" not in solution.columns:
         return ibis.memtable(
@@ -102,7 +102,7 @@ def requirement_coverage(requirement_entities: ir.Table, solution_with_state: ir
 
     Components
     ----------
-    - how: How is each need matched to the solution that meets it?
+    - how: How is each need matched to a solution that meets the need?
     """
     req = requirement_entities
     return req.left_join(solution_with_state, "entity_id").select(

@@ -25,7 +25,7 @@ def components(registry: Registry) -> dict:
 
     Components
     ----------
-    - how: How does the audit get its input tables?
+    - how: How does the audit get input tables?
     """
     return {"todo_component": registry.get("todo")}
 

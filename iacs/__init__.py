@@ -10,7 +10,7 @@ generic ones (``entity_id``, ``description``, ...).
 
 Components
 ----------
-- how: How is iacs imported, and how does it add its own schema?
+- how: How is iacs imported along with the iacs schema?
 - how_parent: iacs_interfaces
 """
 from pathlib import Path

@@ -57,7 +57,7 @@ def load_solution_map(
 
     Components
     ----------
-    - how: How is it known which solutions cover which requirements?
+    - how: How is the set of solutions covering each requirement known?
     """
     eids = registrar.get("entity_id").execute()
     path_of = dict(zip(eids["value"].astype(str), eids["path"].astype(str)))

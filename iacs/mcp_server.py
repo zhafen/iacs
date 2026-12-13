@@ -144,7 +144,7 @@ def list_component_types(ctx: Context) -> str:
     registry and must first be generated with run_dataflow.
     """
     __iacs__ = {
-        "how": "How does the AI see every kind of data it has or could generate?",
+        "how": "How does the AI see every kind of data already stored or possible to generate?",
     }
     return cmd_list_component_types(_get_registrar(ctx))
 
@@ -304,7 +304,7 @@ def validate_yaml(yaml_string: str) -> str:
         yaml_string: Raw YAML text in entity-first format.
     """
     __iacs__ = {
-        "how": "How does the AI check YAML before writing it?",
+        "how": "How does the AI check YAML before writing?",
     }
     return _validate_yaml_string(yaml_string)
 

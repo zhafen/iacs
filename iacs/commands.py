@@ -85,7 +85,7 @@ def cmd_list_component_types(reg: "Registrar") -> str:
 
     Components
     ----------
-    - how: How does the AI see every kind of data it has or could generate?
+    - how: How does the AI see every kind of data already stored or possible to generate?
     """
     loaded = reg.registry.component_types
     audit_map = available_audit_components()
@@ -422,7 +422,7 @@ def validate_yaml_string(yaml_string: str) -> str:
 
     Components
     ----------
-    - how: How is YAML validated without writing it?
+    - how: How is YAML validated without being written?
     """
     try:
         yaml.safe_load(yaml_string)
