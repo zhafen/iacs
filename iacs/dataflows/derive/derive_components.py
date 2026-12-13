@@ -1,5 +1,10 @@
 """iacs's own derive pipeline: emc2p's generic derive_components, extended
 with impact/cost scoring (see ``impact_cost``).
+
+Components
+----------
+- how: How are iacs's scores derived on every load?
+- how_parent: iacs_registry
 """
 from hamilton.function_modifiers import subdag, source
 

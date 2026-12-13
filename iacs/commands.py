@@ -1,4 +1,10 @@
-"""Core command logic shared between the MCP server and CLI."""
+"""Core command logic shared between the MCP server and CLI.
+
+Components
+----------
+- how: How do the MCP server and CLI share one implementation?
+- how_parent: iacs_interfaces
+"""
 from __future__ import annotations
 
 import os
@@ -24,7 +30,12 @@ EMC2P_BUILTINS_DIR = Path(emc2p.__file__).parent / "builtins"
 
 
 def parse_manifest_env() -> list[str]:
-    """Return manifest paths from the environment variable, or the built-in example."""
+    """Return manifest paths from the environment variable, or the built-in example.
+
+    Components
+    ----------
+    - how: How is the manifest to load chosen?
+    """
     raw = os.environ.get(MANIFEST_ENV_VAR)
     if not raw:
         return [str(EXAMPLE_MANIFEST)]
@@ -36,7 +47,12 @@ def parse_database_url_env() -> str | None:
     variable, if set -- lets a caller point this server at someone else's
     already-populated registry (e.g. story-simulator's own per-save
     Postgres schema) instead of always building a fresh one from a
-    manifest."""
+    manifest.
+
+    Components
+    ----------
+    - how: How is the saved registry to open chosen?
+    """
     return (os.environ.get(DATABASE_URL_ENV_VAR) or "").strip() or None
 
 
@@ -45,6 +61,10 @@ def get_manifest_path_str(manifest_paths: list[str] | None = None) -> str:
 
     If ``manifest_paths`` is given, report those paths (e.g. from --manifest).
     Otherwise read from the environment variable or fall back to the built-in example.
+
+    Components
+    ----------
+    - how: How is the loaded manifest reported?
     """
     if manifest_paths is not None:
         paths_str = ", ".join(repr(p) for p in manifest_paths)
@@ -61,7 +81,12 @@ def get_manifest_path_str(manifest_paths: list[str] | None = None) -> str:
 
 
 def cmd_list_component_types(reg: "Registrar") -> str:
-    """Return a summary of loaded and available-but-ungenerated component types."""
+    """Return a summary of loaded and available-but-ungenerated component types.
+
+    Components
+    ----------
+    - how: How does the AI see every kind of data already stored or possible to generate?
+    """
     loaded = reg.registry.component_types
     audit_map = available_audit_components()
     unloaded = {ct: df for ct, df in audit_map.items() if ct not in loaded}
@@ -74,7 +99,12 @@ def cmd_list_component_types(reg: "Registrar") -> str:
 
 
 def cmd_view_component(reg: "Registrar", component_type: str, format: str = "csv") -> str:
-    """Return all data for a component type as CSV or markdown."""
+    """Return all data for a component type as CSV or markdown.
+
+    Components
+    ----------
+    - how: How is one component type shown?
+    """
     df = reg.view(component_type).to_pandas()
     if format == "markdown":
         return df.to_markdown(index=False)
@@ -82,7 +112,12 @@ def cmd_view_component(reg: "Registrar", component_type: str, format: str = "csv
 
 
 def cmd_view_entity(reg: "Registrar", entity_id: str, format: str = "markdown") -> str:
-    """Return all component data for a specific entity."""
+    """Return all component data for a specific entity.
+
+    Components
+    ----------
+    - how: How is one entity shown?
+    """
     return reg.view_entity(entity_id, format=format)
 
 
@@ -101,6 +136,10 @@ def cmd_merge_yaml(reg: "Registrar", yaml_string: str) -> str:
     either fails, raises before anything is merged. The bare-mapping
     check (a component given as a dict instead of a list) runs
     automatically inside `update()` itself.
+
+    Components
+    ----------
+    - how: How is new YAML checked and merged?
     """
     reg.validate_write(yaml_string)
     reg.update(yaml_strings={MERGE_YAML_SOURCE_ID: yaml_string})
@@ -109,12 +148,22 @@ def cmd_merge_yaml(reg: "Registrar", yaml_string: str) -> str:
 
 def cmd_review_components(reg: "Registrar", limit: int = 20) -> str:
     """Return every data-bearing component type at once, plus consolidation
-    guidance, for the caller to review."""
+    guidance, for the caller to review.
+
+    Components
+    ----------
+    - how: How are all component types reviewed for consolidation?
+    """
     return f"{reg.summarize_components(limit)}\n\n{CONSOLIDATION_GUIDANCE}"
 
 
 def cmd_run_dataflow(reg: "Registrar", name: str) -> str:
-    """Execute a dataflow, returning a status string listing any new component types."""
+    """Execute a dataflow, returning a status string listing any new component types.
+
+    Components
+    ----------
+    - how: How is a dataflow run on request?
+    """
     before = set(reg.registry.component_types)
     reg.execute(name)
     after = set(reg.registry.component_types)
@@ -129,7 +178,12 @@ def cmd_generate_report(reg: "Registrar", output_path: str = "iacs_report.html")
     requirement-name tree, no solutions shown) and save it. Use
     scripts/generate_requirement_tree_report.py for an actual
     requirement/solution report instead; this is kept only for callers that
-    still depend on it."""
+    still depend on it.
+
+    Components
+    ----------
+    - how: How was the deprecated all-in-one audit page produced?
+    """
     path = reg.generate_report(output_path)
     return f"Report written to {path}"
 
@@ -182,6 +236,10 @@ def cmd_generate_architecture_diagram(
     standalone page (mermaid.js from a CDN, no separate viewer needed);
     anything else renders the Markdown/mermaid-fence form GitHub and
     Claude Artifacts already know how to preview natively.
+
+    Components
+    ----------
+    - how: How is an architecture diagram generated?
     """
     from iacs.views.architecture_graph import (
         build_architecture_graph,
@@ -228,6 +286,10 @@ def cmd_refresh(reg: "Registrar") -> str:
     registry (which has gone through load → validate → derive) and saves
     each file to its original location, effectively round-tripping the
     manifest through the pipeline.
+
+    Components
+    ----------
+    - how: How are source files rewritten in normalized form?
     """
     saved = reg.export_manifest()
     if not saved:
@@ -299,7 +361,12 @@ def _extract_component_spec(comp_name: str, comp_list: list) -> str:
 
 
 def build_format_description() -> str:
-    """Assemble the format guide string from builtins YAML files."""
+    """Assemble the format guide string from builtins YAML files.
+
+    Components
+    ----------
+    - how: How is the EC format described to an AI?
+    """
     guide_data = yaml.safe_load(
         (IACS_MANIFEST_DIR / "format_guide.yaml").read_text(encoding="utf-8")
     )
@@ -351,7 +418,12 @@ def build_format_description() -> str:
 
 
 def validate_yaml_string(yaml_string: str) -> str:
-    """Parse and validate entity-first YAML, returning a result message."""
+    """Parse and validate entity-first YAML, returning a result message.
+
+    Components
+    ----------
+    - how: How is YAML validated without being written?
+    """
     try:
         yaml.safe_load(yaml_string)
     except yaml.YAMLError as exc:
@@ -371,7 +443,12 @@ def validate_yaml_string(yaml_string: str) -> str:
 
 
 def available_audit_components() -> dict[str, str]:
-    """Return a mapping of audit component type name to its run_dataflow argument."""
+    """Return a mapping of audit component type name to its run_dataflow argument.
+
+    Components
+    ----------
+    - how: How are the runnable audits listed?
+    """
     comp_data = yaml.safe_load(
         (BUILTINS_DIR / "components.yaml").read_text(encoding="utf-8")
     )

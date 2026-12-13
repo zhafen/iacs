@@ -8,6 +8,11 @@ expanding their internal constituents.
 
 Run via: uv run python docs/gen_dag_images.py
 Images are written to docs/dataflows/img/.
+
+Components
+----------
+- how: How are the dataflows pictured?
+- how_parent: iacs_docs_site
 """
 
 import importlib

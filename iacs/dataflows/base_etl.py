@@ -1,6 +1,11 @@
 """iacs's own base ETL pipeline: emc2p's generic load/validate steps, with
 iacs's own derive_components (impact/cost scoring added on top of emc2p's
 generic derive pipeline) in the middle.
+
+Components
+----------
+- how: How is emc2p's pipeline swapped for iacs's own?
+- how_parent: iacs_registry
 """
 from hamilton.function_modifiers import subdag, source
 

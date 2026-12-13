@@ -1,4 +1,10 @@
-"""View helpers for building requirement tree data structures."""
+"""View helpers for building requirement tree data structures.
+
+Components
+----------
+- how: How is the requirement hierarchy drawn?
+- how_parent: iacs_views
+"""
 
 from collections import defaultdict
 
@@ -80,6 +86,10 @@ def build_requirement_tree(registrar: Registrar, ancestor_key: str) -> dict:
 
     Raises:
         ValueError: If no entity is found with the given ancestor_key.
+
+    Components
+    ----------
+    - how: How is one requirement's subtree built?
     """
     entity_ids_pd = registrar.get("entity_id").to_pandas()
     parents_pd = registrar.get("parent").to_pandas()
@@ -135,6 +145,10 @@ def build_requirement_forest(registrar: Registrar) -> dict:
         A nested dict with keys 'name', 'priority', and optionally
         'children'. A childless "Requirements" node if there are no
         requirements at all.
+
+    Components
+    ----------
+    - how: How is every requirement tree built?
     """
     entity_ids_pd = registrar.get("entity_id").to_pandas()
     parents_pd = registrar.get("parent").to_pandas()

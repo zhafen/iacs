@@ -1,4 +1,10 @@
-"""Tests for the audit.traceability dataflow."""
+"""Tests for the audit.traceability dataflow.
+
+Components
+----------
+- how: How is the traceability audit checked?
+- how_parent: iacs_dataflow_tests
+"""
 
 import pytest
 

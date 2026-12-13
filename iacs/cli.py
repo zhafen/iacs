@@ -1,4 +1,10 @@
-"""Command-line interface for iacs."""
+"""Command-line interface for iacs.
+
+Components
+----------
+- how: How does a person use iacs from a terminal?
+- how_parent: iacs_interfaces
+"""
 from __future__ import annotations
 
 import argparse

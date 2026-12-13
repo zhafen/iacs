@@ -1,4 +1,10 @@
-"""Hamilton DAG for the traceability audit."""
+"""Hamilton DAG for the traceability audit.
+
+Components
+----------
+- how: How is every entity checked for a path back to a need?
+- how_parent: iacs_audits
+"""
 
 from hamilton.function_modifiers import extract_fields
 import ibis
@@ -12,12 +18,22 @@ INPUT_COMPONENT_TYPES = ["requirement_priority", "solution", "requirement", "ent
 
 @extract_fields({ct: ir.Table for ct in INPUT_COMPONENT_TYPES})
 def components(registry: Registry) -> dict:
-    """Give access to the components needed by this dataflow."""
+    """Give access to the components needed by this dataflow.
+
+    Components
+    ----------
+    - how: How does the audit get input tables?
+    """
     return {ct: registry.get(ct) for ct in INPUT_COMPONENT_TYPES}
 
 
 def all_entities(entity_id: ir.Table) -> ibis.expr.types.Table:
-    """Collect all unique entity IDs from the entity_id component."""
+    """Collect all unique entity IDs from the entity_id component.
+
+    Components
+    ----------
+    - how: How is every recorded id collected?
+    """
     return entity_id.select(entity_id["value"].name("entity_id")).distinct()
 
 
@@ -39,6 +55,10 @@ def req_entities(
       this, an entity identified only through ``requirement of`` (e.g.
       null_value_representation in iacs.yaml) is wrongly flagged as an
       untraced orphan below.
+
+    Components
+    ----------
+    - how: How are requirements identified?
     """
     tagged = requirement_priority.select("entity_id").distinct()
 
@@ -62,7 +82,12 @@ def req_entities(
 
 
 def solution_entities(solution: ir.Table) -> ibis.expr.types.Table:
-    """Get entities with solution components."""
+    """Get entities with solution components.
+
+    Components
+    ----------
+    - how: How are solutions identified?
+    """
     return solution.select("entity_id").distinct()
 
 
@@ -71,7 +96,12 @@ def orphan_entities(
     req_entities: ibis.expr.types.Table,
     solution_entities: ibis.expr.types.Table,
 ) -> ibis.expr.types.Table:
-    """Find entities that don't trace to any requirement."""
+    """Find entities that don't trace to any requirement.
+
+    Components
+    ----------
+    - how: How are entities with no path back to a need found?
+    """
     return all_entities.filter(
         ~all_entities.entity_id.isin(req_entities.entity_id)
         & ~all_entities.entity_id.isin(solution_entities.entity_id)
@@ -79,14 +109,24 @@ def orphan_entities(
 
 
 def traceability(orphan_entities: ibis.expr.types.Table) -> ibis.expr.types.Table:
-    """Return orphan entities. Empty table means full traceability."""
+    """Return orphan entities. Empty table means full traceability.
+
+    Components
+    ----------
+    - how: How are orphans reported?
+    """
     return orphan_entities.mutate(
         message=("Entity '" + orphan_entities.entity_id + "' does not trace to any requirement.")
     )
 
 
 def updated_registry(registry: Registry, traceability: ibis.expr.types.Table) -> Registry:
-    """Store the traceability audit result as a component in the registry."""
+    """Store the traceability audit result as a component in the registry.
+
+    Components
+    ----------
+    - how: How is the result stored?
+    """
     registry.update({"traceability": traceability})
     return registry
 

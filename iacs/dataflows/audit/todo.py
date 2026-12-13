@@ -1,4 +1,10 @@
-"""Hamilton DAG for the todo audit."""
+"""Hamilton DAG for the todo audit.
+
+Components
+----------
+- how: How is what's left to do found?
+- how_parent: iacs_audits
+"""
 
 from hamilton.function_modifiers import extract_fields
 import ibis
@@ -16,20 +22,34 @@ def components(registry: Registry) -> dict:
 
     The ``todo`` component is extracted as ``todo_component`` to avoid a name
     collision with the ``todo`` output node produced by this DAG.
+
+    Components
+    ----------
+    - how: How does the audit get input tables?
     """
     return {"todo_component": registry.get("todo")}
 
 
 
 def todo_table(todo_component: ir.Table) -> ibis.expr.types.Table | None:
-    """Get the todo component table, or None if no todos exist."""
+    """Get the todo component table, or None if no todos exist.
+
+    Components
+    ----------
+    - how: How are the todos found?
+    """
     if todo_component.count().execute() == 0:
         return None
     return todo_component
 
 
 def todo(todo_table: ibis.expr.types.Table | None) -> ibis.expr.types.Table:
-    """Return outstanding todos. Empty table means no todos."""
+    """Return outstanding todos. Empty table means no todos.
+
+    Components
+    ----------
+    - how: How is unfinished work found?
+    """
     if todo_table is None:
         return ibis.memtable(
             {"entity_id": [], "value": []},
@@ -41,7 +61,12 @@ def todo(todo_table: ibis.expr.types.Table | None) -> ibis.expr.types.Table:
 
 
 def updated_registry(registry: Registry, todo: ibis.expr.types.Table) -> Registry:
-    """Store the todo audit result as a component in the registry."""
+    """Store the todo audit result as a component in the registry.
+
+    Components
+    ----------
+    - how: How is the result stored?
+    """
     registry.update({"todo": todo})
     return registry
 

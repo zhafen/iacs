@@ -1,4 +1,10 @@
-"""Tests for the iacs CLI."""
+"""Tests for the iacs CLI.
+
+Components
+----------
+- how: How is the CLI checked?
+- how_parent: iacs_interface_tests
+"""
 from __future__ import annotations
 
 import sys

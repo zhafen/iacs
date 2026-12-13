@@ -1,4 +1,10 @@
-"""Tests for the audit.report dataflow (HTML audit report generation)."""
+"""Tests for the audit.report dataflow (HTML audit report generation).
+
+Components
+----------
+- how: How is the old audit report checked?
+- how_parent: iacs_dataflow_tests
+"""
 
 import json
 import re

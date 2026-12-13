@@ -8,6 +8,11 @@ Mermaid flowchart -- solid arrows for calls, dashed arrows for imports.
 
 Run via: uv run python docs/gen_architecture_diagrams.py
 Written to docs/architecture/index.md.
+
+Components
+----------
+- how: How is iacs's own code structure diagrammed?
+- how_parent: iacs_docs_site
 """
 
 from pathlib import Path

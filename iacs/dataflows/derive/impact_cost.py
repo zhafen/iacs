@@ -1,6 +1,11 @@
 """A dataflow for deriving additional components from the base input.
 This is intended to be completed post-validation, so fields need to be derived
 separately as part of validation.
+
+Components
+----------
+- how: How are benefit and expense rolled up through the hierarchy?
+- how_parent: iacs_scoring
 """
 
 import networkx as nx
@@ -19,7 +24,12 @@ INPUT_COMPONENT_TYPES = [
 
 @extract_fields({ct: ir.Table for ct in INPUT_COMPONENT_TYPES})
 def components(registry: Registry) -> dict:
-    """Give access to the components needed by this dataflow."""
+    """Give access to the components needed by this dataflow.
+
+    Components
+    ----------
+    - how: How does scoring get input tables?
+    """
     return {ct: registry.get(ct) for ct in INPUT_COMPONENT_TYPES}
 
 
@@ -38,6 +48,10 @@ def entity_depth(parent: ir.Table) -> pd.DataFrame:
     -------
     pd.DataFrame
         One row per entity with columns ``entity_id`` and ``depth``.
+
+    Components
+    ----------
+    - how: How deep is each entity in the hierarchy?
     """
     parents_df = parent.to_pandas()
 
@@ -78,6 +92,10 @@ def normalized_cost_sum(parent: ir.Table, cost: ir.Table, cost_budget: ir.Table)
     pd.DataFrame
         Columns: entity_id, schedule, value. One row per (entity_id, schedule)
         combination, where value is already budget-weighted.
+
+    Components
+    ----------
+    - how: How is cost summed over descendants?
     """
     cost_df = cost.to_pandas()
     required_cols = {"entity_id", "type", "value"}
@@ -154,6 +172,10 @@ def normalized_cost_total(normalized_cost_sum: pd.DataFrame, cost_time_period: s
     pd.DataFrame
         Columns: entity_id, value. One row per entity with total normalized
         cost over the period, including its full descendant subtree.
+
+    Components
+    ----------
+    - how: How is cost totalled for a time period?
     """
     if normalized_cost_sum.empty:
         return pd.DataFrame(columns=["entity_id", "value"])
@@ -207,6 +229,10 @@ def priority_product(parent: ir.Table, entity_id: ir.Table, requirement_priority
         Columns: entity_id, priority_product.  One row per entity that has
         a requirement_priority component or at least one ancestor with a
         requirement_priority component.
+
+    Components
+    ----------
+    - how: How do ancestors' priorities compound?
     """
     req_df = requirement_priority.to_pandas()
     if req_df.empty or "value" not in req_df.columns:
@@ -264,6 +290,10 @@ def impact_from_requirement(requirement_priority: ir.Table, entity_id: ir.Table)
     pd.DataFrame
         Columns: entity_id, value, type ("impact"). One row per requirement
         entity outside of format_guide.yaml.
+
+    Components
+    ----------
+    - how: How does a requirement's priority become impact?
     """
     req_df = requirement_priority.to_pandas()
     if req_df.empty or "value" not in req_df.columns:
@@ -316,6 +346,10 @@ def resolved_impact_cost(
     pd.DataFrame
         Columns: entity_id, impact, cost, diff, ratio. One row per entity that
         has at least one impact or cost (own or via a descendant) component.
+
+    Components
+    ----------
+    - how: How are impact and cost compared per entity?
     """
     def _normalized_sum(df: pd.DataFrame, budget_df: pd.DataFrame) -> pd.Series:
         if df.empty or "value" not in df.columns or "type" not in df.columns:
@@ -355,7 +389,12 @@ def derived_registry(
     priority_product: pd.DataFrame,
     resolved_impact_cost: pd.DataFrame,
 ) -> Registry:
-    """Store all derived components back to the registry."""
+    """Store all derived components back to the registry.
+
+    Components
+    ----------
+    - how: How are the scores stored?
+    """
     derived = {
         "entity_depth": entity_depth,
         "normalized_cost_total": normalized_cost_total,

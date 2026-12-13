@@ -23,6 +23,11 @@ in the combination -- not per-solution, since the combination is what a
 reader is actually choosing between).
 
 Run: uv run python scripts/find_minimal_solution_covers.py --root <entity_path> [--manifest DIR ...]
+
+Components
+----------
+- how: How are the cheapest sets of solutions that meet every requirement picked out?
+- how_parent: iacs_scoring
 """
 
 from __future__ import annotations
@@ -48,7 +53,12 @@ def load_solution_map(
 ) -> tuple[set[str], dict[str, set[str]]]:
     """(every requirement's short name, {solution's short name: requirement
     short names it solves}), read from the requirement_priority/solution
-    component tables -- not from any hand-maintained list."""
+    component tables -- not from any hand-maintained list.
+
+    Components
+    ----------
+    - how: How is the set of solutions covering each requirement known?
+    """
     eids = registrar.get("entity_id").execute()
     path_of = dict(zip(eids["value"].astype(str), eids["path"].astype(str)))
 
@@ -79,7 +89,12 @@ def load_scoring(
 ) -> tuple[dict[str, float], dict[str, list[tuple[str, float]]], dict[str, list[tuple[str, float]]]]:
     """(cost_budget's {cost type: normalized_value_per_unit},
     {solution name: [(cost type, raw value), ...]},
-    {solution name: [(consideration axis, weight * rating), ...]})."""
+    {solution name: [(consideration axis, weight * rating), ...]}).
+
+    Components
+    ----------
+    - how: How are costs and considerations weighted?
+    """
     eids = registrar.get("entity_id").execute()
     path_of = dict(zip(eids["value"].astype(str), eids["path"].astype(str)))
 
@@ -118,7 +133,12 @@ def combo_totals(
 ) -> tuple[float, float]:
     """(total normalized cost, total weighted consideration value) summed
     across every solution in combo -- a solution shared by no other combo
-    still only counts once per combo it's actually in."""
+    still only counts once per combo it's actually in.
+
+    Components
+    ----------
+    - how: How are a combination's cost and value totalled?
+    """
     total_cost = sum(
         raw_value * cost_budget[cost_type]
         for name in combo
@@ -135,7 +155,12 @@ def find_covers(
 ) -> tuple[list[tuple[str, ...]], list[tuple[str, ...]]]:
     """Every combination of solutions whose union covers every requirement,
     and which of those are minimal (dropping any one solution from it would
-    stop covering something)."""
+    stop covering something).
+
+    Components
+    ----------
+    - how: How are combinations that meet every requirement listed?
+    """
     names = sorted(solves)
     covers = [
         combo

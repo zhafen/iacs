@@ -1,4 +1,10 @@
-"""Tests for iacs.views.requirement_tree."""
+"""Tests for iacs.views.requirement_tree.
+
+Components
+----------
+- how: How is the requirement tree checked?
+- how_parent: iacs_view_tests
+"""
 
 from emc2p.registry import Registry
 from iacs.views.requirement_tree import build_requirement_forest, build_requirement_tree

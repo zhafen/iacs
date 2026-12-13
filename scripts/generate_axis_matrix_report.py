@@ -18,6 +18,11 @@ rooted at --root,
   - "levels" are the children of each axis.
 
 Run: uv run python scripts/generate_axis_matrix_report.py --root <entity_key> [--manifest DIR ...] [--output PATH] [--fragment]
+
+Components
+----------
+- how: How is a design axis compared as a matrix?
+- how_parent: iacs_views
 """
 
 from __future__ import annotations

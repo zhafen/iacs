@@ -6,6 +6,11 @@ framework these tests are built on is generic and lives in emc2p now
 `examples/`/`expected/` layout and the module prefixes its own dataflow
 package (plus emc2p's own, which iacs's base ETL subdags in) can show up
 under. See that module's own docstring for the full framework contract.
+
+Components
+----------
+- how: How are person-vetted behaviors kept checked?
+- how_parent: iacs_verification
 """
 
 from pathlib import Path

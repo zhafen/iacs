@@ -1,4 +1,10 @@
-"""Generate API reference pages for all public iacs modules."""
+"""Generate API reference pages for all public iacs modules.
+
+Components
+----------
+- how: How is the API reference generated?
+- how_parent: iacs_docs_site
+"""
 
 from pathlib import Path
 

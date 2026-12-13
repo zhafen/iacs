@@ -17,6 +17,11 @@ the outer direction -- the edge appears to originate from an arbitrary
 other node in the box instead of its true source.
 ``render_reachability_mermaid`` avoids this by never emitting an inner
 ``direction`` line at all.
+
+Components
+----------
+- how: How is the rendered diagram's geometry checked?
+- how_parent: iacs_view_tests
 """
 
 import re

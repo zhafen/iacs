@@ -1,0 +1,11 @@
+file_info:
+    - description: >
+          Links from iacs's how graph into emc2p's: iacs keeps every
+          architecture in an emc2p registry, so emc2p's whole graph answers
+          iacs_registry's need. Load only together with emc2p's
+          docs/how_graph (a same_as whose target isn't loaded is an error).
+    - file_info
+
+iacs_join_emc2p_mission:
+    - same_as: emc2p_mission
+    - how_parent: iacs_registry

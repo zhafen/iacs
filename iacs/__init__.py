@@ -7,6 +7,11 @@ dotted dataflow names like ``"audit.requirement_coverage"`` and every
 manifest load picks up iacs's own architecture-specific component
 definitions (``requirement``, ``cost``, ``task``, ...) alongside emc2p's
 generic ones (``entity_id``, ``description``, ...).
+
+Components
+----------
+- how: How is iacs imported along with the iacs schema?
+- how_parent: iacs_interfaces
 """
 from pathlib import Path
 

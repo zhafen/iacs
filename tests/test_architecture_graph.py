@@ -1,4 +1,10 @@
-"""Tests for iacs.views.architecture_graph."""
+"""Tests for iacs.views.architecture_graph.
+
+Components
+----------
+- how: How is the architecture graph checked?
+- how_parent: iacs_view_tests
+"""
 
 import pytest
 
