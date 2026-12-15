@@ -26,7 +26,12 @@ from emc2p.utils import candidate_entity_ids
 
 
 def _module_label(filepath: str) -> str:
-    """Short readable label for a source filepath, e.g. 'iacs/registrar.py' -> 'registrar'."""
+    """Short readable label for a source filepath, e.g. 'iacs/registrar.py' -> 'registrar'.
+
+    Components
+    ----------
+    - how_parent: iacs_diagram_naming
+    """
     stem = filepath.rsplit("/", 1)[-1]
     return stem[:-3] if stem.endswith(".py") else stem
 
@@ -53,6 +58,10 @@ def _module_entities(entity_id_df, filepaths: set[str]) -> dict[str, dict[str, s
     filesystem one. That's a real, expected label collision -- the node
     *ids* stay distinct regardless, so it never merges two files into one
     node, just two visibly identical labels.
+
+    Components
+    ----------
+    - how_parent: iacs_file_graph
     """
     if not {"path", "display_alias", "filepath", "value"} <= set(entity_id_df.columns):
         return {}
@@ -71,7 +80,12 @@ def _file_node_id(filepath: str, module_entity_by_filepath: dict[str, dict[str, 
     """A per-file overview node's id: that file's own module-entity's full
     entity id when it minted one, falling back to the filepath itself
     (already unique per node) for a file with no top-level docstring/
-    ``__iacs__`` marker of its own."""
+    ``__iacs__`` marker of its own.
+
+    Components
+    ----------
+    - how_parent: iacs_diagram_naming
+    """
     entity = module_entity_by_filepath.get(filepath)
     return entity["id"] if entity else filepath
 
@@ -81,7 +95,12 @@ def _file_node_label(filepath: str, module_entity_by_filepath: dict[str, dict[st
     display_alias when it minted one, falling back to ``_module_label``'s bare
     stem for a file with no top-level docstring/``__iacs__`` marker of its
     own (only documented functions/classes inside it, so no module-level
-    entity -- and therefore no display_alias -- was ever extracted)."""
+    entity -- and therefore no display_alias -- was ever extracted).
+
+    Components
+    ----------
+    - how_parent: iacs_diagram_naming
+    """
     entity = module_entity_by_filepath.get(filepath)
     return entity["display_alias"] if entity else _module_label(filepath)
 
@@ -120,6 +139,7 @@ def build_architecture_graph(registrar: Registrar) -> dict:
     Components
     ----------
     - how: How are files linked by calls and imports?
+    - how_parent: iacs_file_graph
     """
     entity_id_df = registrar.get("entity_id").to_pandas()
     if "filepath" in entity_id_df.columns:
@@ -179,6 +199,7 @@ def render_mermaid(graph: dict, direction: str = "LR") -> str:
     Components
     ----------
     - how: How is the file graph drawn?
+    - how_parent: iacs_file_graph
     """
     lines = [f"flowchart {direction}"]
     if not graph["nodes"]:
@@ -203,6 +224,10 @@ def _qualified_label(path: str, filepath: str | None) -> str:
     module prefix is redundant once the node already sits inside that
     file's own subgraph, but a class name in between is exactly the "class
     architecture" grouping information worth keeping in the label.
+
+    Components
+    ----------
+    - how_parent: iacs_diagram_naming
     """
     dotted = path.split(":", 1)[-1]
     if not filepath:
@@ -246,6 +271,7 @@ def build_call_reachability(registrar: Registrar, root: str, max_depth: int | No
     Components
     ----------
     - how: How is everything one function reaches found?
+    - how_parent: iacs_reachability_graph
     """
     entity_id_df = registrar.get("entity_id").to_pandas()
     candidates = candidate_entity_ids(root, entity_id_df)
@@ -332,6 +358,10 @@ def _call_sequences(calls_df, edges: list[tuple[str, str]]) -> list[dict]:
         entry per distinct caller in ``edges``. ``targets`` always has at
         least one entry (a caller with no edges contributes nothing) and
         never repeats one immediately after itself.
+
+    Components
+    ----------
+    - how_parent: iacs_reachability_graph
     """
     call_order: dict[tuple[str, str], object] = {}
     if not calls_df.empty and "value_eid" in calls_df.columns and "seq" in calls_df.columns:
@@ -416,6 +446,7 @@ def render_reachability_mermaid(graph: dict, direction: str = "TB") -> str:
     Components
     ----------
     - how: How is reachability drawn?
+    - how_parent: iacs_reachability_graph
     """
     # Transparent cluster backgrounds were tried here as part of tracking
     # down a boundary-crossing-edge rendering bug (see this function's own

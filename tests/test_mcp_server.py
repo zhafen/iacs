@@ -44,6 +44,7 @@ from iacs.mcp_server import (
 # ---------------------------------------------------------------------------
 
 class TestDescribeFormat:
+    """describe_format's text, and the format guide file the text is built from."""
 
     def test_returns_string(self):
         assert isinstance(_build_format_description(), str)
@@ -259,7 +260,12 @@ class TestParseDatabaseUrlEnv:
 
     def test_returns_none_for_empty_string(self, monkeypatch):
         """An empty env var (e.g. from an unset shell interpolation) should
-        fall back to manifest loading, not try to connect to "" as a URL."""
+        fall back to manifest loading, not try to connect to "" as a URL.
+
+        Components
+        ----------
+        - how_parent: test_mcp_server.TestLoadManifest
+        """
         monkeypatch.setenv(_DATABASE_URL_ENV_VAR, "")
         assert _parse_database_url_env() is None
 
@@ -269,7 +275,12 @@ class TestGetRegistrarPrefersDatabaseUrl:
     registry instead of building one from a manifest when
     IACS_DATABASE_URL is set -- this is what lets iacs-mcp share a single
     live registry with another tool (e.g. story-simulator's own per-save
-    Postgres schema) instead of each holding its own separate copy."""
+    Postgres schema) instead of each holding its own separate copy.
+
+    Components
+    ----------
+    - how_parent: test_mcp_server.TestLoadManifest
+    """
 
     def test_uses_database_registry_when_env_set(self, monkeypatch, tmp_path):
         from emc2p.registry import Registry
@@ -323,7 +334,12 @@ class TestLoadDatabase:
     """`load_database` is the mid-session equivalent of IACS_DATABASE_URL --
     for a URL only known once another tool has already opened its own
     registry at runtime (e.g. story-simulator's start_world telling the
-    connected host what URL to pass), not knowable at server startup."""
+    connected host what URL to pass), not knowable at server startup.
+
+    Components
+    ----------
+    - how_parent: test_mcp_server.TestLoadManifest
+    """
 
     def _save_sample_registry(self, tmp_path):
         from emc2p.registry import Registry
@@ -414,6 +430,11 @@ def _make_ctx():
 
 
 class TestLoadManifest:
+    """Opening a session's registry with load_manifest.
+
+    The IACS_DATABASE_URL and load_database tests, the database-backed
+    alternatives to a manifest, hang under this class in the how graph.
+    """
 
     def test_returns_success_string(self):
         ctx = _make_ctx()

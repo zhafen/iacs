@@ -75,6 +75,7 @@ def cost_impact_data(resolved_impact_cost: ir.Table, entity_id: ir.Table) -> lis
     Components
     ----------
     - how: How is the cost-impact scatter built?
+    - how_parent: iacs_report_scatter
     """
     df = resolved_impact_cost.to_pandas()
     if df.empty:
@@ -93,6 +94,10 @@ def _safe_json_dumps(data) -> str:
     prematurely close the surrounding script tag (the classic JSON-in-HTML
     injection); the escapes are valid inside a JS/JSON string literal, so
     the embedded values are unaffected once parsed.
+
+    Components
+    ----------
+    - how_parent: iacs_report_output
     """
     return (
         json.dumps(data)
@@ -103,14 +108,24 @@ def _safe_json_dumps(data) -> str:
 
 
 def _json_safe(data: list[dict]) -> list[dict]:
-    """Replace non-finite floats (inf/-inf/nan) with None so the value serializes as JS null."""
+    """Replace non-finite floats (inf/-inf/nan) with None so the value serializes as JS null.
+
+    Components
+    ----------
+    - how_parent: iacs_report_output
+    """
     def clean(v):
         return None if isinstance(v, float) and not math.isfinite(v) else v
     return [{k: clean(v) for k, v in row.items()} for row in data]
 
 
 def _cost_impact_table_rows(data: list[dict]) -> str:
-    """Render a static (JS-independent) fallback table for the cost-impact data."""
+    """Render a static (JS-independent) fallback table for the cost-impact data.
+
+    Components
+    ----------
+    - how_parent: iacs_report_scatter
+    """
     if not data:
         return '<tr><td colspan="5" class="empty">No impact/cost data available.</td></tr>'
     rows = []
@@ -149,6 +164,7 @@ def report_html(requirement_tree_data: dict, cost_impact_data: list[dict]) -> st
     Components
     ----------
     - how: How is the report rendered?
+    - how_parent: iacs_report_output
     """
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     out = _TEMPLATE
@@ -179,6 +195,7 @@ def report_path(report_html: str, output_path: str = "iacs_report.html") -> str:
     Components
     ----------
     - how: How is the report saved?
+    - how_parent: iacs_report_output
     """
     path = Path(output_path)
     if path.parent != Path("."):

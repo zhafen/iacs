@@ -249,6 +249,93 @@ iacs_session_checkin_hook:
     - how_parent: iacs_ai_session_guidance
 
 # ---------------------------------------------------------------------------
+# Sub-groups inside Python modules and classes. A YAML entity names a Python
+# one by its display alias (the last two parts of its dotted key), e.g.
+# ``derive.impact_cost``; that module's functions then name the group as
+# their ((how_parent)) in their own docstrings (``__iacs__`` for MCP tools).
+# ---------------------------------------------------------------------------
+
+iacs_impact_rollup:
+    - description: Requirement priorities compounded down the hierarchy and turned into impact.
+    - how: How does the importance of a need reach every entity under the need?
+    - how_parent: derive.impact_cost
+
+iacs_cost_rollup:
+    - description: Normalized cost summed over descendants and totalled per period.
+    - how: How is expense gathered up from descendants and over time?
+    - how_parent: derive.impact_cost
+
+iacs_report_scatter:
+    - description: The cost-impact scatter data and the static fallback table for the same data.
+    - how: How is the benefit-versus-expense chart prepared?
+    - how_parent: audit.report
+
+iacs_report_output:
+    - description: Rendering the page with safely embedded data, and saving the page.
+    - how: How does the finished page get produced and written to disk?
+    - how_parent: audit.report
+
+iacs_diagram_naming:
+    - description: Labels and Mermaid-safe ids for the boxes in code diagrams.
+    - how: How are diagram boxes labelled and given safe identifiers?
+    - how_parent: views.architecture_graph
+
+iacs_file_graph:
+    - description: The per-file graph of calls and imports, and its Mermaid rendering.
+    - how: How is the file-level picture of calls and imports made?
+    - how_parent: views.architecture_graph
+
+iacs_reachability_graph:
+    - description: Everything reachable from one function by calls, with call order, and its rendering.
+    - how: How is everything one function reaches traced and drawn?
+    - how_parent: views.architecture_graph
+
+iacs_command_registry_choice:
+    - description: Which manifest or saved database a session works on, and reporting the choice.
+    - how: How is the registry to work on chosen and reported?
+    - how_parent: iacs.commands
+
+iacs_command_inspection:
+    - description: Showing entities and component types, and reviewing types for consolidation.
+    - how: How is stored data looked at?
+    - how_parent: iacs.commands
+
+iacs_command_writing:
+    - description: Describing the format, validating and merging YAML, and rewriting sources.
+    - how: How does new data get checked and saved?
+    - how_parent: iacs.commands
+
+iacs_command_dataflows:
+    - description: Running audits and derivations, and producing reports and diagrams.
+    - how: How are audits, derivations and diagrams produced on request?
+    - how_parent: iacs.commands
+
+iacs_mcp_registry_choice:
+    - description: The tools and helper that open a manifest or saved database for a session.
+    - how: How does the AI pick which design to work on?
+    - how_parent: iacs.mcp_server
+
+iacs_mcp_inspection:
+    - description: The tools that show entities and component types.
+    - how: How does the AI look over what is already recorded?
+    - how_parent: iacs.mcp_server
+
+iacs_mcp_writing:
+    - description: The tools that teach the format, check and merge YAML, and normalize sources.
+    - how: How does the AI add to a design safely?
+    - how_parent: iacs.mcp_server
+
+iacs_mcp_dataflows:
+    - description: The tools that run audits and derivations.
+    - how: How does the AI get audits and derived results on request?
+    - how_parent: iacs.mcp_server
+
+iacs_reachability_edge_tests:
+    - description: Tests of arrows that start or end at a member of a grouped call sequence.
+    - how: How are arrows into and out of grouped calls verified?
+    - how_parent: test_architecture_graph.TestRenderReachabilityMermaid
+
+# ---------------------------------------------------------------------------
 # iacs's builtin component definitions, adopted through same_as
 # ---------------------------------------------------------------------------
 

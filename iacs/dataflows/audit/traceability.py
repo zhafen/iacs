@@ -33,6 +33,7 @@ def all_entities(entity_id: ir.Table) -> ibis.expr.types.Table:
     Components
     ----------
     - how: How is every recorded id collected?
+    - how_parent: traceability.orphan_entities
     """
     return entity_id.select(entity_id["value"].name("entity_id")).distinct()
 
@@ -59,6 +60,7 @@ def req_entities(
     Components
     ----------
     - how: How are requirements identified?
+    - how_parent: traceability.orphan_entities
     """
     tagged = requirement_priority.select("entity_id").distinct()
 
@@ -87,6 +89,7 @@ def solution_entities(solution: ir.Table) -> ibis.expr.types.Table:
     Components
     ----------
     - how: How are solutions identified?
+    - how_parent: traceability.orphan_entities
     """
     return solution.select("entity_id").distinct()
 

@@ -35,6 +35,7 @@ def parse_manifest_env() -> list[str]:
     Components
     ----------
     - how: How is the manifest to load chosen?
+    - how_parent: iacs_command_registry_choice
     """
     raw = os.environ.get(MANIFEST_ENV_VAR)
     if not raw:
@@ -52,6 +53,7 @@ def parse_database_url_env() -> str | None:
     Components
     ----------
     - how: How is the saved registry to open chosen?
+    - how_parent: iacs_command_registry_choice
     """
     return (os.environ.get(DATABASE_URL_ENV_VAR) or "").strip() or None
 
@@ -65,6 +67,7 @@ def get_manifest_path_str(manifest_paths: list[str] | None = None) -> str:
     Components
     ----------
     - how: How is the loaded manifest reported?
+    - how_parent: iacs_command_registry_choice
     """
     if manifest_paths is not None:
         paths_str = ", ".join(repr(p) for p in manifest_paths)
@@ -86,6 +89,7 @@ def cmd_list_component_types(reg: "Registrar") -> str:
     Components
     ----------
     - how: How does the AI see every kind of data already stored or possible to generate?
+    - how_parent: iacs_command_inspection
     """
     loaded = reg.registry.component_types
     audit_map = available_audit_components()
@@ -104,6 +108,7 @@ def cmd_view_component(reg: "Registrar", component_type: str, format: str = "csv
     Components
     ----------
     - how: How is one component type shown?
+    - how_parent: iacs_command_inspection
     """
     df = reg.view(component_type).to_pandas()
     if format == "markdown":
@@ -117,6 +122,7 @@ def cmd_view_entity(reg: "Registrar", entity_id: str, format: str = "markdown") 
     Components
     ----------
     - how: How is one entity shown?
+    - how_parent: iacs_command_inspection
     """
     return reg.view_entity(entity_id, format=format)
 
@@ -140,6 +146,7 @@ def cmd_merge_yaml(reg: "Registrar", yaml_string: str) -> str:
     Components
     ----------
     - how: How is new YAML checked and merged?
+    - how_parent: iacs_command_writing
     """
     reg.validate_write(yaml_string)
     reg.update(yaml_strings={MERGE_YAML_SOURCE_ID: yaml_string})
@@ -153,6 +160,7 @@ def cmd_review_components(reg: "Registrar", limit: int = 20) -> str:
     Components
     ----------
     - how: How are all component types reviewed for consolidation?
+    - how_parent: iacs_command_inspection
     """
     return f"{reg.summarize_components(limit)}\n\n{CONSOLIDATION_GUIDANCE}"
 
@@ -163,6 +171,7 @@ def cmd_run_dataflow(reg: "Registrar", name: str) -> str:
     Components
     ----------
     - how: How is a dataflow run on request?
+    - how_parent: iacs_command_dataflows
     """
     before = set(reg.registry.component_types)
     reg.execute(name)
@@ -183,6 +192,7 @@ def cmd_generate_report(reg: "Registrar", output_path: str = "iacs_report.html")
     Components
     ----------
     - how: How was the deprecated all-in-one audit page produced?
+    - how_parent: iacs_command_dataflows
     """
     path = reg.generate_report(output_path)
     return f"Report written to {path}"
@@ -192,7 +202,12 @@ def _render_architecture_diagram_html(mermaid: str, intro: str) -> str:
     """Standalone HTML page for a Mermaid diagram, openable directly (e.g.
     via ``file://``) with no other tooling -- mermaid.js loads from a CDN,
     same as the markdown renderer's own GitHub-hosted preview needs
-    nothing else installed either."""
+    nothing else installed either.
+
+    Components
+    ----------
+    - how_parent: iacs_command_dataflows
+    """
     return f"""<!doctype html>
 <html>
 <head>
@@ -240,6 +255,7 @@ def cmd_generate_architecture_diagram(
     Components
     ----------
     - how: How is an architecture diagram generated?
+    - how_parent: iacs_command_dataflows
     """
     from iacs.views.architecture_graph import (
         build_architecture_graph,
@@ -290,6 +306,7 @@ def cmd_refresh(reg: "Registrar") -> str:
     Components
     ----------
     - how: How are source files rewritten in normalized form?
+    - how_parent: iacs_command_writing
     """
     saved = reg.export_manifest()
     if not saved:
@@ -366,6 +383,7 @@ def build_format_description() -> str:
     Components
     ----------
     - how: How is the EC format described to an AI?
+    - how_parent: iacs_command_writing
     """
     guide_data = yaml.safe_load(
         (IACS_MANIFEST_DIR / "format_guide.yaml").read_text(encoding="utf-8")
@@ -423,6 +441,7 @@ def validate_yaml_string(yaml_string: str) -> str:
     Components
     ----------
     - how: How is YAML validated without being written?
+    - how_parent: iacs_command_writing
     """
     try:
         yaml.safe_load(yaml_string)
@@ -448,6 +467,7 @@ def available_audit_components() -> dict[str, str]:
     Components
     ----------
     - how: How are the runnable audits listed?
+    - how_parent: iacs_command_dataflows
     """
     comp_data = yaml.safe_load(
         (BUILTINS_DIR / "components.yaml").read_text(encoding="utf-8")
