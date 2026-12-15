@@ -3,7 +3,7 @@
 Components
 ----------
 - how: How does a person use iacs from a terminal?
-- how_parent: iacs_interfaces
+- how_parent: iacs_human_interface
 """
 from __future__ import annotations
 

@@ -3,7 +3,7 @@
 Components
 ----------
 - how: How does an AI host design and audit an architecture?
-- how_parent: iacs_interfaces
+- how_parent: iacs_ai_interface
 """
 from __future__ import annotations
 
