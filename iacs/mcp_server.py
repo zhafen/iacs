@@ -3,7 +3,7 @@
 Components
 ----------
 - how: How does an AI host design and audit an architecture?
-- how_parent: iacs_interfaces
+- how_parent: iacs_ai_interface
 """
 from __future__ import annotations
 
@@ -47,6 +47,10 @@ def _get_registrar(ctx: Context) -> "Registrar":
     per-save Postgres schema) instead of each holding a separate,
     independently-loaded copy -- see story_simulator.config.registry_url,
     which computes the exact same kind of URL this env var expects.
+
+    Components
+    ----------
+    - how_parent: iacs_mcp_registry_choice
     """
     session = ctx.request_context.session
     if session not in _registrars:
@@ -90,6 +94,7 @@ def get_manifest_path() -> str:
     """
     __iacs__ = {
         "how": "How does the AI see which manifest is loaded?",
+        "how_parent": "iacs_mcp_registry_choice",
     }
     return get_manifest_path_str()
 
@@ -103,6 +108,7 @@ def load_manifest(manifest_paths: list[str], ctx: Context) -> str:
     """
     __iacs__ = {
         "how": "How does the AI open a design from files?",
+        "how_parent": "iacs_mcp_registry_choice",
     }
     reg = Registrar.from_manifest(manifest_paths)
     _registrars[ctx.request_context.session] = reg
@@ -129,6 +135,7 @@ def load_database(database_url: str, ctx: Context) -> str:
     """
     __iacs__ = {
         "how": "How is a saved registry opened?",
+        "how_parent": "iacs_mcp_registry_choice",
     }
     reg = Registrar.load(database_url)
     _registrars[ctx.request_context.session] = reg
@@ -145,6 +152,7 @@ def list_component_types(ctx: Context) -> str:
     """
     __iacs__ = {
         "how": "How does the AI see every kind of data already stored or possible to generate?",
+        "how_parent": "iacs_mcp_inspection",
     }
     return cmd_list_component_types(_get_registrar(ctx))
 
@@ -160,6 +168,7 @@ def view_component(component_type: str, ctx: Context, format: str = "csv") -> st
     """
     __iacs__ = {
         "how": "How does the AI see one component type?",
+        "how_parent": "iacs_mcp_inspection",
     }
     return cmd_view_component(_get_registrar(ctx), component_type, format)
 
@@ -175,6 +184,7 @@ def view_entity(entity_id: str, ctx: Context, format: str = "markdown") -> str:
     """
     __iacs__ = {
         "how": "How does the AI see one entity?",
+        "how_parent": "iacs_mcp_inspection",
     }
     return cmd_view_entity(_get_registrar(ctx), entity_id, format)
 
@@ -195,6 +205,7 @@ def review_components(ctx: Context, limit: int = 20) -> str:
     """
     __iacs__ = {
         "how": "How does the AI keep component types from sprawling?",
+        "how_parent": "iacs_mcp_inspection",
     }
     return cmd_review_components(_get_registrar(ctx), limit)
 
@@ -216,6 +227,7 @@ def merge_yaml(yaml_string: str, ctx: Context) -> str:
     """
     __iacs__ = {
         "how": "How does the AI record design decisions?",
+        "how_parent": "iacs_mcp_writing",
     }
     return cmd_merge_yaml(_get_registrar(ctx), yaml_string)
 
@@ -234,6 +246,7 @@ def run_dataflow(name: str, ctx: Context) -> str:
     """
     __iacs__ = {
         "how": "How does the AI run an audit or derivation?",
+        "how_parent": "iacs_mcp_dataflows",
     }
     return cmd_run_dataflow(_get_registrar(ctx), name)
 
@@ -251,6 +264,7 @@ def refresh(ctx: Context) -> str:
     """
     __iacs__ = {
         "how": "How are source files rewritten in normalized form?",
+        "how_parent": "iacs_mcp_writing",
     }
     return cmd_refresh(_get_registrar(ctx))
 
@@ -274,6 +288,7 @@ def generate_report(ctx: Context, output_path: str = "iacs_report.html") -> str:
     """
     __iacs__ = {
         "how": "How was the deprecated all-in-one audit page produced?",
+        "how_parent": "iacs_mcp_dataflows",
     }
     return cmd_generate_report(_get_registrar(ctx), output_path)
 
@@ -288,6 +303,7 @@ def describe_format() -> str:
     """
     __iacs__ = {
         "how": "How does the AI learn the EC format?",
+        "how_parent": "iacs_mcp_writing",
     }
     return _build_format_description()
 
@@ -305,6 +321,7 @@ def validate_yaml(yaml_string: str) -> str:
     """
     __iacs__ = {
         "how": "How does the AI check YAML before writing?",
+        "how_parent": "iacs_mcp_writing",
     }
     return _validate_yaml_string(yaml_string)
 

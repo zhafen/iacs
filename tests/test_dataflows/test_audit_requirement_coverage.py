@@ -3,7 +3,7 @@
 Components
 ----------
 - how: How is the coverage audit checked?
-- how_parent: iacs_dataflow_tests
+- how_parent: iacs_audit_tests
 """
 
 from emc2p.registry import Registry

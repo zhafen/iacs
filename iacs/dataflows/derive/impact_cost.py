@@ -52,6 +52,7 @@ def entity_depth(parent: ir.Table) -> pd.DataFrame:
     Components
     ----------
     - how: How deep is each entity in the hierarchy?
+    - how_parent: iacs_impact_rollup
     """
     parents_df = parent.to_pandas()
 
@@ -96,6 +97,7 @@ def normalized_cost_sum(parent: ir.Table, cost: ir.Table, cost_budget: ir.Table)
     Components
     ----------
     - how: How is cost summed over descendants?
+    - how_parent: iacs_cost_rollup
     """
     cost_df = cost.to_pandas()
     required_cols = {"entity_id", "type", "value"}
@@ -176,6 +178,7 @@ def normalized_cost_total(normalized_cost_sum: pd.DataFrame, cost_time_period: s
     Components
     ----------
     - how: How is cost totalled for a time period?
+    - how_parent: iacs_cost_rollup
     """
     if normalized_cost_sum.empty:
         return pd.DataFrame(columns=["entity_id", "value"])
@@ -233,6 +236,7 @@ def priority_product(parent: ir.Table, entity_id: ir.Table, requirement_priority
     Components
     ----------
     - how: How do ancestors' priorities compound?
+    - how_parent: iacs_impact_rollup
     """
     req_df = requirement_priority.to_pandas()
     if req_df.empty or "value" not in req_df.columns:
@@ -294,6 +298,7 @@ def impact_from_requirement(requirement_priority: ir.Table, entity_id: ir.Table)
     Components
     ----------
     - how: How does a requirement's priority become impact?
+    - how_parent: iacs_impact_rollup
     """
     req_df = requirement_priority.to_pandas()
     if req_df.empty or "value" not in req_df.columns:

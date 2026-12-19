@@ -3,7 +3,7 @@
 Components
 ----------
 - how: How can a browser query a registry?
-- how_parent: iacs_interfaces
+- how_parent: iacs_human_interface
 """
 from contextlib import asynccontextmanager
 from pathlib import Path

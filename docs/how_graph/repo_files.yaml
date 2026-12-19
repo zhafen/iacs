@@ -18,51 +18,51 @@ iacs_agent_instructions:
     - description: Working rules for AI coding assistants.
     - source_file: CLAUDE.md
     - how: How do AI assistants learn the iacs working rules?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_ai_session_guidance
 
 iacs_agent_setup:
     - description: Claude Code settings, specialized subagents and their memory.
     - source_file: .claude
     - how: How do AI coding sessions in iacs get permissions, hooks and specialized helpers?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_ai_session_guidance
 
 iacs_mcp_config:
     - description: The MCP server entry used by AI sessions opened in the repo.
     - source_file: .mcp.json
     - how: How does an AI session opened in the repo reach the iacs tools?
-    - how_parent: iacs_interfaces
+    - how_parent: iacs_ai_interface
 
 iacs_ci:
     - description: GitHub workflows for tests, docs and releases.
     - source_file: .github
     - how: How is every push tested, the docs published and each release shipped automatically?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_automated_gates
 
 iacs_package_config:
     - description: Package metadata, dependencies, tool settings and the pinned interpreter.
     - source_file: pyproject.toml
     - source_file: .python-version
     - how: How is iacs installed and the dependencies declared?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_environment_setup
 
 iacs_dependency_lock:
     - description: Exact resolved dependency versions.
     - source_file: uv.lock
     - how: How are installs made reproducible?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_environment_setup
 
 iacs_editor_and_ignore_settings:
     - description: Editor settings and files git leaves untracked.
     - source_file: .vscode
     - source_file: .gitignore
     - how: How are local editor setup and generated files kept consistent and out of commits?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_environment_setup
 
 iacs_setup_script:
     - description: One-step local environment setup.
     - source_file: setup.sh
     - how: How does a fresh checkout become a working development environment?
-    - how_parent: iacs_dev_tooling
+    - how_parent: iacs_environment_setup
 
 iacs_docs_config:
     - description: The documentation site's configuration.
@@ -74,7 +74,7 @@ iacs_examples:
     - description: Sample manifests, from minimal to a full cost-impact analysis, plus relational CSV data.
     - source_file: examples
     - how: How can someone see complete, working designs to copy from?
-    - how_parent: iacs_interfaces
+    - how_parent: iacs_human_interface
     - how_parent: iacs_dataflow_tests
 
 iacs_notebooks:
@@ -93,7 +93,7 @@ iacs_app_template:
     - description: The page the HTTP app serves.
     - source_file: templates
     - how: How does the browser app render a page?
-    - how_parent: iacs_interfaces
+    - how_parent: iacs_human_interface
 
 iacs_builtin_schema_file:
     - description: The file holding iacs's own component definitions.

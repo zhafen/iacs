@@ -38,6 +38,7 @@ def _reachability_registry(entity_id_rows, calls_rows=None):
 # ---------------------------------------------------------------------------
 
 class TestBuildArchitectureGraph:
+    """The per-file graph of calls and imports built from a registry."""
 
     def test_entities_without_filepath_info_return_empty_graph(self):
         # An empty entity_id_rows list can't even build a DuckDB table (no
@@ -274,6 +275,7 @@ class TestRenderMermaid:
 # ---------------------------------------------------------------------------
 
 class TestBuildCallReachability:
+    """Everything reachable from one function by calls, and the call order."""
 
     def test_root_alone_when_no_calls(self):
         registry = _reachability_registry(entity_id_rows=[
@@ -567,6 +569,7 @@ class TestBuildCallReachability:
 # ---------------------------------------------------------------------------
 
 class TestRenderReachabilityMermaid:
+    """The Mermaid drawing of a reachability graph."""
 
     def test_empty_graph_renders_placeholder(self):
         out = render_reachability_mermaid({"root": None, "nodes": [], "edges": []})
@@ -731,7 +734,12 @@ class TestRenderReachabilityMermaid:
         *incoming* edges get the box treatment; which member actually made
         an outgoing call stays visible rather than collapsing into "the
         box, generically" (see test_incoming_edge_to_a_sequence_member_
-        terminates_at_its_box for the target-side counterpart)."""
+        terminates_at_its_box for the target-side counterpart).
+
+        Components
+        ----------
+        - how_parent: iacs_reachability_edge_tests
+        """
         graph = {
             "root": "root_e",
             "nodes": [
@@ -757,7 +765,12 @@ class TestRenderReachabilityMermaid:
     def test_incoming_edge_to_a_sequence_member_terminates_at_its_box(self):
         """d_e is a plain caller of a single target, b_e -- but b_e is
         itself a member of root_e's own box, so the edge must land on that
-        box's boundary, not on b_e specifically."""
+        box's boundary, not on b_e specifically.
+
+        Components
+        ----------
+        - how_parent: iacs_reachability_edge_tests
+        """
         graph = {
             "root": "root_e",
             "nodes": [
@@ -785,7 +798,12 @@ class TestRenderReachabilityMermaid:
         abstracted, these are genuinely distinct (n1, n4)/(n3, n4) pairs,
         not duplicates of each other, and both arrows must show: knowing
         *which* member reached d_e is exactly the information source-side
-        abstraction would have thrown away."""
+        abstraction would have thrown away.
+
+        Components
+        ----------
+        - how_parent: iacs_reachability_edge_tests
+        """
         graph = {
             "root": "root_e",
             "nodes": [
