@@ -1044,7 +1044,7 @@ wheels = [
 [[package]]
 name = "emc2p"
 version = "0.1.0"
-source = { git = "https://github.com/zhafen/emc2p?rev=248a4b554868622aad969b330fe8325af79d9c2c#248a4b554868622aad969b330fe8325af79d9c2c" }
+source = { git = "https://github.com/zhafen/emc2p?rev=e63754fdf72b79fdf0a7c51f4262f237a48b1e35#e63754fdf72b79fdf0a7c51f4262f237a48b1e35" }
 dependencies = [
     { name = "duckdb" },
     { name = "ibis-framework", extra = ["duckdb"] },
@@ -1656,7 +1656,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=1.3.2" },
-    { name = "emc2p", extras = ["testing"], git = "https://github.com/zhafen/emc2p?rev=248a4b554868622aad969b330fe8325af79d9c2c" },
+    { name = "emc2p", extras = ["testing"], git = "https://github.com/zhafen/emc2p?rev=e63754fdf72b79fdf0a7c51f4262f237a48b1e35" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.111.0" },
     { name = "graphviz", specifier = ">=0.21" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27.0" },

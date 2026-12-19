@@ -49,7 +49,7 @@ iacs = "iacs.cli:main"
 # directly. Pinned by commit (not branch) so this is a real, reproducible
 # version pin, bumped explicitly the same way the submodule pointer used
 # to be.
-emc2p = { git = "https://github.com/zhafen/emc2p", rev = "248a4b554868622aad969b330fe8325af79d9c2c" }
+emc2p = { git = "https://github.com/zhafen/emc2p", rev = "e63754fdf72b79fdf0a7c51f4262f237a48b1e35" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
