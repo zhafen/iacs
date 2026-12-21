@@ -176,3 +176,45 @@ def test_distinct_session_ids_keep_distinct_tmp_counters():
     finally:
         for counter_dir in counter_dirs:
             shutil.rmtree(counter_dir, ignore_errors=True)
+
+
+def _transcript(tmp_path, *lines):
+    path = tmp_path / "transcript.jsonl"
+    path.write_text("".join(json.dumps(line) + "\n" for line in lines))
+    return str(path)
+
+
+def test_silent_once_orchestrate_skill_used(tmp_path):
+    transcript = _transcript(
+        tmp_path,
+        {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Skill", "input": {"skill": "orchestrate"}}]}},
+    )
+    payload = {"scratchpad_dir": str(tmp_path), "session_id": "s", "transcript_path": transcript}
+
+    outputs = [_run_hook(payload).stdout.strip() for _ in range(10)]
+
+    assert outputs == [""] * 10
+
+
+def test_silent_once_orchestrate_typed_as_command(tmp_path):
+    transcript = _transcript(
+        tmp_path,
+        {"type": "user", "message": {"content": "<command-name>/orchestrate</command-name>"}},
+    )
+    payload = {"scratchpad_dir": str(tmp_path), "session_id": "s", "transcript_path": transcript}
+
+    assert [_run_hook(payload).stdout.strip() for _ in range(2)] == ["", ""]
+
+
+def test_other_skills_still_get_check_ins(tmp_path):
+    transcript = _transcript(
+        tmp_path,
+        {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Skill", "input": {"skill": "simplify"}}]}},
+    )
+    payload = {"scratchpad_dir": str(tmp_path), "session_id": "s", "transcript_path": transcript}
+
+    outputs = [_run_hook(payload).stdout.strip() for _ in range(2)]
+
+    assert json.loads(outputs[1])["decision"] == "block"

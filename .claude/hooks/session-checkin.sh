@@ -4,7 +4,8 @@
 # catches a bad direction before much time is sunk, then the wider
 # spacing avoids interrupting a productive stretch. Unconditional, no
 # reset on edits/commits: this tracks overall session time investment,
-# not design-discussion churn specifically.
+# not design-discussion churn specifically. Skipped entirely in sessions
+# that have used /orchestrate (see below).
 #
 # {"decision":"block","reason":...} forces that continuation, which
 # itself ends in another Stop event -- stop_hook_active is checked below
@@ -20,6 +21,15 @@ payload=$(cat)
 
 stop_hook_active=$(echo "$payload" | jq -r '.stop_hook_active // false')
 if [[ "$stop_hook_active" == "true" ]]; then
+  exit 0
+fi
+
+# Sessions run through /orchestrate don't get check-ins: the user drives
+# scope there turn by turn. Detected from the transcript, either the
+# Skill tool invoked with "orchestrate" or the typed slash command.
+transcript_path=$(echo "$payload" | jq -r '.transcript_path // empty')
+if [[ -n "$transcript_path" && -f "$transcript_path" ]] &&
+  grep -qE '"skill" *: *"orchestrate"|<command-name>/?orchestrate</command-name>' "$transcript_path"; then
   exit 0
 fi
 
