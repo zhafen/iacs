@@ -266,6 +266,33 @@ iacs_component:
                   default: 0.5
                   range: [0, 1]
 
+    note:
+        - description: >
+              A free-form remark on the entity: evidence, an example, context
+              someone will want later. Neither work to do (((todo))) nor a
+              fault (((known_problem))).
+        - parent: value
+        - field:
+              value:
+                  description: The note's text.
+                  type: str
+
+    known_problem:
+        - description: >
+              A problem with the entity that has been seen and is not yet
+              solved: something that goes wrong, as opposed to a ((todo)),
+              which is work still to do. Recorded where it was noticed so
+              it isn't rediscovered from scratch.
+        - parent: value
+        - field:
+              value:
+                  description: What goes wrong, and when it was seen.
+                  type: str
+              workaround:
+                  description: What to do meanwhile, if anything.
+                  type: str
+                  nullable: true
+
     audit:
         data:
             - description: >
