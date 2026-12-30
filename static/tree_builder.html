@@ -115,6 +115,7 @@ details.help li { margin: 4px 0; }
 .cl svg { display: inline-block; width: 13px; height: 13px; vertical-align: -1.5px; margin-right: 4px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cl.mine, .kind.mine { color: var(--mine); } .cl.flag, .kind.flag { color: var(--flag); } .cl.tp { color: var(--wait); }
 .kind { font: 650 12px/1.3 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.chg h3.aside { font: 650 12.5px/1.3 system-ui, sans-serif; margin: 14px 0 0; padding: 10px 0 0; border-top: 2px solid var(--mine); color: var(--ink); }
 
 /* ---- the drawing of the tree as it stands: the LLW tree, in the colours of this page ---- */
 .portrait { margin: 14px 0 0; border-radius: 14px; overflow: hidden; border: 2px solid var(--edge);
@@ -374,7 +375,7 @@ body.dragging * { cursor: grabbing !important; }
         <li>What grows unchanged from a changed branch comes along when that branch is grown. A moved branch leaves a faded row, and a dashed twig in the drawing, where it grew before, until it is grown at its new place.</li>
         <li>Branches that left the tree can't be grown. They are listed after the big branches with the lines that went, each with a <b>Seen</b> tick and a flag.</li>
         <li>Under <b>Settings</b>: <b>Trunk at the bottom</b> lets the rows grow upward as the drawing does, <b>Hide entity names</b> leaves out the names that give a place away (a copy always holds the full name), and <b>Shuffle the pile</b> mixes the branches within each kind.</li>
-        <li>Progress and changes stay in this browser, apart from the tree builder's. A branch that changes again comes back to the pile, and a move, wording or flag of yours on it is dropped.</li>
+        <li>Progress and changes stay in this browser, apart from the tree builder's. A branch that changes again comes back to the pile, and a move, wording or flag of yours on it is set aside: it stays under <b>Your changes</b>, and in what <b>Copy all</b> copies, until you dismiss it.</li>
         <li>What was grown on a branch that comes back to the pile is kept. The branch lies in the pile as a <b>transplant</b>, what it carries waits off the tree, and growing the transplant again brings all of that back as it was, with your moves, wordings and flags on it.</li>
       </ul> -->
       <!--NOT review--><ul>
@@ -387,7 +388,7 @@ body.dragging * { cursor: grabbing !important; }
         <li><b>Only branches whose parent is on the tree</b> leaves out the branches whose parent in the graph is still in the pile; a count on each row of the tree says how many branches the graph grows straight from it that are still in the pile.</li>
         <li>The small button at the end of a row copies the reference of that branch.</li>
         <li>Under <b>Settings</b>: <b>Trunk at the bottom</b> lets the rows grow upward as the drawing does, <b>Hide entity names</b> leaves out the names that give a place away (a copy always holds the full name), and <b>Shuffle the pile</b> mixes the branches within each kind.</li>
-        <li>Progress and changes stay in this browser. A branch whose question or parent changes in the graph comes back to the pile, and a move, wording or flag of yours on it is dropped.</li>
+        <li>Progress and changes stay in this browser. A branch whose question or parent changes in the graph comes back to the pile, and a move, wording or flag of yours on it is set aside: it stays under <b>Your changes</b>, and in what <b>Copy all</b> copies, until you dismiss it.</li>
         <li>What was grown on a branch that comes back to the pile is kept. The branch lies in the pile as a <b>transplant</b>, what it carries waits off the tree, and growing the transplant again brings all of that back as it was, with your moves, wordings and flags on it.</li>
       </ul><!--/NOT-->
     </details>
@@ -476,21 +477,23 @@ function saveOpts() { try { localStorage.setItem(SKEY, JSON.stringify({ ...readO
 
 // ---- saved progress: per big branch, one entry per piece and mark, so a piece whose question or parent changed comes back unhung.
 // ``v`` holds where each piece of a pile hangs (entries of earlier versions also say how it got there, which is no longer read), ``m`` where
-// the player moved a piece that stood from the start, ``e`` the player's wordings, ``f`` the flags with their notes, ``seed`` the shuffles. ----
-let saved = { v: {}, repo: null, limb: {}, f: {}, e: {}, m: {}, seed: {} }, memoryOnly = false;
+// the player moved a piece that stood from the start, ``e`` the player's wordings, ``f`` the flags with their notes, ``seed`` the shuffles.
+// Nothing the player wrote is deleted because the graph changed: ``w`` holds, for each change of the player's, what the graph said when it was
+// made, ``x`` per repository the changes that were set aside when their branch changed, and ``d`` a wording that is still being typed. ----
+let saved = { v: {}, repo: null, limb: {}, f: {}, e: {}, m: {}, seed: {}, w: {}, x: {}, d: null }, memoryOnly = false, older = false;
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"), bag = x => x && typeof x === "object" ? x : {};
-  if (s && typeof s.v === "object" && s.v) saved = { v: s.v, repo: s.repo || null, limb: bag(s.limb), f: bag(s.f), e: bag(s.e), m: bag(s.m), seed: bag(s.seed) };
+  older = !!s && !s.w;   // saved before ``w`` was kept: whether a branch was grown where the graph had it then is not known
+  if (s && typeof s.v === "object" && s.v) saved = { v: s.v, repo: s.repo || null, limb: bag(s.limb), f: bag(s.f), e: bag(s.e), m: bag(s.m), seed: bag(s.seed), w: bag(s.w), x: bag(s.x), d: s.d && typeof s.d === "object" ? s.d : null };
   if (s && R) saved.gone = s.gone; }
 catch (e) { memoryOnly = true; }
 if (R && (!saved.gone || typeof saved.gone !== "object")) saved.gone = {};
-function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { memoryOnly = true; } }
+function save() { snap(); try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { memoryOnly = true; } }
 const bagOf = (bag, key, make) => bag[key] || (make ? bag[key] = {} : {});
 
 // ---- state of the sitting ----
 let view, states, st = null, held = null, moving = null, editing = null, ask = null, detail = null, byHand = null, open = new Set(), fresh = null, asking = false;
 let sheet = false, filter = "", readyOnly = false, grpOpen = {}, grpShown = {}, message = { text: "", cls: "", html: "" };
-let chOpen = false, chByHand = false, CH = [];
-const lost = {};   // per repository: how many of the player's changes were dropped when the page loaded, because the graph changed under them
+let chOpen = false, chByHand = false, CH = [], SA = [];
 // What the player set up at each big branch stays for the sitting: which groups of the pile are open, how far each is shown, where the pile was scrolled to.
 const UI = new Map(); let room = 0, ui = null, heldMore = false, wasSheet = false, lastKey = null, fOpen = {};
 function say(text, cls, html) { message = { text, cls: cls || "", html: html || "" }; }
@@ -503,12 +506,16 @@ function makeState(l) {
   const par = new Map(l.pieces.map(p => [p, []]));
   for (const x of [l.id, ...l.pieces]) for (const c of kidsOf(x)) par.get(c).push(x);
   const s = { id: l.id, key, pieces: l.pieces, S, todo, T, par, kidsOf, at: new Map(), sorted: null, came: 0, tree: null, wt: null, lay: null, ver: 0 };
-  const store = saved.v[key] || {}, now = new Set(todo.map(mk)); let n = 0;
-  for (const k of Object.keys(store)) if (!now.has(k)) {   // a piece that changed, or left the pile, keeps nothing of its own; what was grown on it stays in the store
-    const p = k.slice(0, k.lastIndexOf("#")), e = store[k]; if (S.has(p) && e && e.a != null && !par.get(p).includes(e.a)) n++; delete store[k]; }
-  const ok = new Set([l.id, ...l.pieces].map(fkey));   // nor does a move, a wording or a flag of the player's outlast a change of its piece
-  for (const bag of [saved.f, saved.e, saved.m]) for (const k of Object.keys(bag[key] || {})) if (!ok.has(k)) { delete bag[key][k]; n++; }
-  if (n) lost[view.name] = (lost[view.name] || 0) + n;
+  // A branch that changed, or left the pile, keeps no place of its own, and what was grown on it stays in the store. Where it was grown is no
+  // change of the player's, unless the player had moved it: only ``was`` can tell, as the graph may have moved it since.
+  const store = saved.v[key] || {}, now = new Set(todo.map(mk)), was = saved.w[key] || {};
+  for (const k of Object.keys(store)) if (!now.has(k)) { const p = k.slice(0, k.lastIndexOf("#")); const e = store[k];
+    if (was[p] && was[p].to != null) setAside("move", p, was[p]);
+    else if (older && S.has(p) && e && N[e.a] && !par.get(p).includes(e.a)) setAside("move", p, null, { to: nameOf(e.a), tq: label(e.a, { key }).title, maybe: 1 });
+    delete store[k]; }
+  const ok = new Set([l.id, ...l.pieces].map(fkey));   // a flag, a wording or a move of the player's on a branch that changed no longer holds: it is set aside
+  for (const [t, bag] of [["flag", saved.f], ["word", saved.e], ["move", saved.m]]) for (const k of Object.keys(bag[key] || {})) if (!ok.has(k)) { const id = idOfKey(k), v = bag[key][k];
+    setAside(t, id, was[id], t === "flag" ? { n: v && v.n } : t === "word" ? { text: v } : { to: nameOf(v), tq: N[v] ? label(v, { key }).title : undefined }); delete bag[key][k]; }
   s.ghosts = new Map();   // in a review: where a moved piece hung at the ref, when that is no place of the piece now
   for (const p of MOVED) for (const o of RP[p].was) if ((o === l.id || S.has(o)) && !(par.get(p) || []).includes(o)) {
     if (!s.ghosts.has(o)) s.ghosts.set(o, []); s.ghosts.get(o).push(p); }
@@ -599,14 +606,54 @@ function lineOf(c) {   // one change as a line of text for whoever keeps the gra
   const note = (flagOf(c.s, c.id) || {}).n;
   return `${ref} — flag: may be in the wrong spot; recorded under ${rec.join(", ")}` + (note ? `; note: ${note}` : "");
 }
-const exportText = list => `Changes to the how graph of ${view.name}, proposed in the ${R ? "review builder, since " + R.ref : "tree builder"}. ` +
-  `One line a change: the entity, then what to change.\n\n` + list.map(lineOf).join("\n") + "\n";
+const exportText = (list, aside) => `Changes to the how graph of ${view.name}, proposed in the ${R ? "review builder, since " + R.ref : "tree builder"}. ` +
+  `One line a change: the entity, then what to change.\n\n` + list.map(lineOf).join("\n") + "\n" +
+  (aside && aside.length ? `\nSet aside, because the graph changed there afterwards. Each line is about the graph as it was when the change was made:\n\n` + aside.map(asideLine).join("\n") + "\n" : "");
+
+// ---- what is set aside. A change of the player's is about a branch as the graph had it. When the graph changes that branch, the change no
+// longer holds on the tree, and it is kept all the same: listed apart, with what it was about, until the player dismisses it. ----
+const asideOf = () => Array.isArray(saved.x[view.name]) ? saved.x[view.name] : [];
+function setAside(t, id, sn, more) { sn = sn || {};
+  const a = { t, id, p: sn.p || (N[id] ? refOf(N[id]) : id), q: sn.q, r: sn.r, rq: sn.rq, ...(t === "move" ? { to: sn.to, tq: sn.tq } : {}), d: new Date().toISOString().slice(0, 10) };
+  for (const [k, v] of Object.entries(more || {})) if (v != null) a[k] = v;
+  if (!Array.isArray(saved.x[view.name])) saved.x[view.name] = []; saved.x[view.name].push(a);
+}
+function asideLine(a) {
+  const head = `${a.p} — ${a.t === "word" ? "reword" : a.t}, set aside ${a.d}: `, on = a.r && a.r.length ? a.r : null;
+  if (a.t === "move") return head + (a.maybe ? `was grown on ${a.to}, where the graph does not have it now; a move only if the graph did not have it there then`
+    : `from ${on ? on.join(" or ") : "where the graph had it"} to ${a.to}`);
+  if (a.t === "word") return head + (a.q ? `"${a.q}" → ` : "") + `"${a.text}"` + (a.draft ? " (a wording that was still being typed)" : "");
+  return head + (a.gone ? "was gone" : "may be in the wrong spot") + (on ? `; recorded then under ${on.join(", ")}` : "") + (a.n ? `; note: ${a.n}` : "");
+}
+// What the graph says where the player changed something, kept with the change: once the graph has changed there, nothing else on the page knows it.
+function snap() {
+  if (!states) return;
+  for (const s of states.values()) { const old = saved.w[s.key] || {}, b = {}, store = saved.v[s.key] || {}, mv = saved.m[s.key] || {};
+    for (const c of changesOf(s)) { const n = N[c.id], rec = recOf(s, c.id);
+      const o = b[c.id] || (b[c.id] = { k: fkey(c.id), p: refOf(n), q: n.q || label(c.id, { key: "" }).orig, r: rec.map(nameOf), rq: rec.map(x => label(x, s).title) });
+      if (c.t === "move") { o.to = nameOf(s.at.get(c.id)); o.tq = label(s.at.get(c.id), s).title; } }
+    for (const id of Object.keys(old)) { const o = old[id];   // a moved branch that waits on a transplant is off the tree, and its move stands
+      if (o.to != null && s.S.has(id) && !s.at.has(id) && o.k === fkey(id) && (store[mk(id)] || mv[fkey(id)] != null)) b[id] = { ...(b[id] || o), to: o.to, tq: o.tq }; }
+    if (Object.keys(b).length) saved.w[s.key] = b; else delete saved.w[s.key]; }
+  if (R) { const gk = goneKey() + "/-", fs = saved.f[gk] || {}, b = {};
+    for (const g of goneList()) { const k = g.id + "#" + g.h; if (fs[k]) b[k] = { p: g.n, q: g.q || (CODE[g.k] ? g.n : pretty(g.n)) }; }
+    if (Object.keys(b).length) saved.w[gk] = b; else delete saved.w[gk]; }
+}
 
 function pickRepo(name) {
   view = D.repos.find(r => r.name === name) || D.repos[0]; saved.repo = view.name;
   states = new Map(view.limbs.map(l => [l.id, makeState(l)]));
-  if (R) { const b = saved.f[goneKey() + "/-"], ok = new Set(goneList().map(g => g.id + "#" + g.h)); for (const k of Object.keys(b || {})) if (!ok.has(k)) delete b[k]; }
+  if (R) { const gk = goneKey() + "/-", b = saved.f[gk], was = saved.w[gk] || {}, ok = new Set(goneList().map(g => g.id + "#" + g.h));
+    for (const k of Object.keys(b || {})) if (!ok.has(k)) { setAside("flag", idOfKey(k), was[k], { n: b[k] && b[k].n, gone: 1 }); delete b[k]; } }
   const l = saved.limb[view.name]; pickLimb(states.has(l) && states.get(l).pieces.length ? l : null);
+}
+// A wording that was being typed when the page went away is in the row again, to carry on with. Where its branch changed meanwhile, it is set aside.
+const draftOf = id => saved.d && st && saved.d.key === st.key && saved.d.id === id && typeof saved.d.text === "string" ? saved.d.text : null;
+function takeDraft() {
+  const d = saved.d; if (!d) return false;
+  if (st && d.key === st.key && N[d.id] && onTree(d.id) && fkey(d.id) === d.k) { editing = d.id; for (const a of chain(st, d.id)) open.add(a); return true; }
+  if (d.repo === view.name) { if (typeof d.text === "string" && d.text.trim() && d.text.trim() !== d.q) setAside("word", d.id, d, { text: d.text.trim(), draft: 1 }); saved.d = null; }
+  return false;
 }
 function pickLimb(id) {
   st = id ? states.get(id) : null; saved.limb[view.name] = id || null;
@@ -754,7 +801,7 @@ function undo(c) {
   save(); render();
 }
 function commitEdit(text) {
-  const id = editing; if (id == null) return; editing = null;
+  const id = editing; if (id == null) return; editing = null; const had = saved.d; saved.d = null; if (had && text == null) save();
   if (text != null) { const t = text.replace(/\s+/g, " ").trim(), b = bagOf(saved.e, st.key, true), l = label(id);
     if (!t || t === l.orig) delete b[fkey(id)]; else b[fkey(id)] = t; st.sorted = null; save(); }
   render("nd:" + id);
@@ -868,7 +915,7 @@ function rowHtml(id, done, depth) {
   let h = `<li data-node="${esc(id)}"><div class="line${isRoot ? " root" : ""}${mv ? " moved" : ""}${fl ? " flagged" : ""}${id === fresh ? " new" : ""}${ask && ask.at === id ? " ask" : ""}${bad ? " no" : ""}${id === mark ? " mark" : ""}${id === flash ? " flash" : ""}">` +
     (has ? `<button class="tw" data-toggle="${esc(id)}" data-fk="tw:${esc(id)}" aria-expanded="${isOpen}">${lead}<span class="sr">${isOpen ? "Close" : "Open"} ${esc(l.title)}${level}</span>${dp}</button>`
       : `<span class="tw">${lead}${depth ? `<span class="sr">Level ${depth}</span>` : ""}${dp}</span>`);
-  if (editing === id) h += `<span class="nd ed"><textarea class="edit" data-editbox="1" data-fk="edit" rows="3" aria-label="Your wording, in place of: ${esc(l.orig)}">${esc(l.title)}</textarea>` +
+  if (editing === id) h += `<span class="nd ed"><textarea class="edit" data-editbox="1" data-fk="edit" rows="3" aria-label="Your wording, in place of: ${esc(l.orig)}">${esc(draftOf(id) ?? l.title)}</textarea>` +
     `<span class="m">Enter keeps it, Esc leaves it. Empty brings the graph's wording back.</span></span>`;
   else h += `<button class="nd" data-at="${esc(id)}" data-fk="nd:${esc(id)}"${bad ? ' aria-disabled="true"' : ""}><span class="tx"><span class="sr">${KINDS[g][0]}: ${act ? bad ? "can't grow here: " : "grow here: " : ""}</span>${titleHtml(l)}` +
     `<span class="m">${esc(isRoot ? "the big branch" + (l.name ? " · " + l.name : "") : l.meta)}</span>${isRoot ? "" : tags(id)}` +
@@ -903,10 +950,10 @@ function copyRef(id) {
     () => { byHand = id; render("ref"); const f = document.querySelector("input.ref"); if (f) f.select(); });
 }
 function copyAll() {
-  const text = exportText(CH);
+  const text = exportText(CH, SA);
   copyText(text, () => { const had = chByHand; chByHand = false; if (had) render();
     const b = document.querySelector("[data-copyall]"); $("copied").textContent = "";
-    if (b) { b.classList.add("ok"); $("copied").textContent = "Copied " + plural(CH.length, "change"); setTimeout(() => b.classList.remove("ok"), 1600); } },
+    if (b) { b.classList.add("ok"); $("copied").textContent = "Copied " + plural(CH.length + SA.length, "change"); setTimeout(() => b.classList.remove("ok"), 1600); } },
     () => { chByHand = true; render("chtext"); const f = $("chtext"); if (f) f.select(); });
 }
 function countBelow(id) { let n = 0; const todo = [...hung(st, id)]; while (todo.length) { n++; todo.push(...hung(st, todo.pop())); } return n; }
@@ -915,13 +962,13 @@ function signHead(id, kicker) { const n = N[id], l = label(id);
 
 // ---- the player's changes, listed: each with an undo, and all of them as text to copy ----
 function changesHtml() {
-  if (!CH.length) return "";
+  if (!CH.length && !SA.length) return "";
   const c = { move: 0, word: 0, flag: 0 }; for (const x of CH) c[x.t]++;
-  let h = `<section class="sign chg" id="chg" aria-label="Your changes"><div class="acts"><span class="info"><b>Your changes in ${esc(view.name)}: ${CH.length}</b> · ` +
-    [c.move && plural(c.move, "move"), c.word && plural(c.word, "wording"), c.flag && plural(c.flag, "flag")].filter(Boolean).join(", ") + `</span>` +
+  let h = `<section class="sign chg" id="chg" aria-label="Your changes"><div class="acts"><span class="info"><b>Your changes in ${esc(view.name)}: ${CH.length}</b>` +
+    [c.move && plural(c.move, "move"), c.word && plural(c.word, "wording"), c.flag && plural(c.flag, "flag"), SA.length && SA.length + " set aside"].filter(Boolean).map((x, i) => (i ? ", " : " · ") + x).join("") + `</span>` +
     `<button class="plain" data-chopen="1" data-fk="chopen" aria-expanded="${chOpen}">${chOpen ? "Hide the list ▴" : "Show the list ▾"}</button>` +
     `<button class="build copyall" data-copyall="1" data-fk="copyall">Copy all</button></div>`;
-  if (chByHand) h += `<p class="desc">Copying was refused. Copy by hand:</p><textarea readonly id="chtext" data-fk="chtext" aria-label="Your changes, as text">${esc(exportText(CH))}</textarea>`;
+  if (chByHand) h += `<p class="desc">Copying was refused. Copy by hand:</p><textarea readonly id="chtext" data-fk="chtext" aria-label="Your changes, as text">${esc(exportText(CH, SA))}</textarea>`;
   if (!chOpen) return h + `</section>`;
   h += `<ul>`;
   CH.forEach((x, i) => {
@@ -934,7 +981,20 @@ function changesHtml() {
       (hide ? "" : `<span class="m">${esc(g ? g.n : refOf(n))}</span>`) + `<p class="was">${what}</p>` + (note ? `<p class="was">Note: <b>${esc(note)}</b></p>` : "") +
       `<div class="acts">` + (!g && onS(s, x.id) ? `<button class="plain" data-goto="${i}" data-fk="goto:${i}">Go to it<span class="sr">: ${esc(l.title)}</span></button>` : "") +
       `<button class="plain" data-undo="${i}" data-fk="undo:${i}">${x.t === "flag" ? "Take the flag off" : "Undo"}<span class="sr">: ${esc(l.title)}</span></button></div></li>`; });
-  return h + `</ul></section>`;
+  h += `</ul>`;
+  if (SA.length) { h += `<h3 class="kicker aside">Set aside, because the graph changed there</h3>` +
+      `<p class="was">These no longer hold on the tree: each is about a branch as the graph had it before. They stay here, and in what Copy all copies, until dismissed.</p><ul>`;
+    SA.forEach((a, i) => { const n = N[a.id], hide = opts.hideNames && !(n && isFile(n)), title = a.q || (n ? label(a.id, { key: "" }).orig : a.p), on = a.rq && a.rq.length ? a.rq.map(x => "“" + x + "”").join(" or ") : "";
+      const what = a.maybe ? `You had grown it on <b>${esc(a.tq || a.to)}</b>, where the graph does not have it now. Whether that was a move of yours, or the graph has moved the branch since, was not kept then. Dismiss it if it was no move.`
+        : a.t === "move" ? `Your move: ${on ? `from ${esc(on)}, where the graph had it, ` : ""}to <b>${esc(a.tq || a.to)}</b>.`
+        : a.t === "word" ? `Your wording${a.draft ? ", still being typed" : ""}: <b>${esc(a.text)}</b>`
+        : a.gone ? `Your flag on what was gone then.` : `Your flag: may be in the wrong spot.` + (on ? ` The graph had it on ${esc(on)}.` : "");
+      h += `<li><span class="kind ${a.t === "flag" ? "flag" : "mine"}">${a.t === "move" ? "Moved" : a.t === "word" ? "Reworded" : "Flagged"} · set aside ${esc(a.d)}</span><span class="t">${esc(title)}</span>` +
+        (hide ? "" : `<span class="m">${esc(a.p)}</span>`) + `<p class="was">${what}</p>` + (a.n ? `<p class="was">Note: <b>${esc(a.n)}</b></p>` : "") +
+        (n && n.q && n.q !== title ? `<p class="was">The graph asks now: <b>${esc(n.q)}</b></p>` : !n && !a.gone ? `<p class="was">The graph has no such branch now.</p>` : "") +
+        `<div class="acts"><button class="plain" data-dismiss="${i}" data-fk="dismiss:${i}">Dismiss<span class="sr">: ${esc(title)}</span></button></div></li>`; });
+    h += `</ul>`; }
+  return h + `</section>`;
 }
 function gotoPiece(c) {
   if (!st || st !== c.s) pickLimb(c.s.id);
@@ -1022,15 +1082,14 @@ function renderLimb() {
   $("scene").innerHTML = h + `<ul class="tree${opts.trunkDown ? " up" : ""}${act ? " holding" : ""}">${rowHtml(st.id, done, 0)}</ul>`;
 }
 function renderTop() {
-  CH = allChanges(); if (!CH.length) { chOpen = false; chByHand = false; }
+  CH = allChanges(); SA = asideOf(); if (!CH.length && !SA.length) { chOpen = false; chByHand = false; }
   $("repos").innerHTML = D.repos.length < 2 ? "" : D.repos.map(r => {
     let total = 0, up = 0; for (const l of r.limbs) { total += R ? l.pieces.filter(p => RP[p]).length : l.pieces.length; if (r === view) up += got(states.get(l.id)); }
     return `<li><button data-repo="${esc(r.name)}" data-fk="repo:${esc(r.name)}" aria-pressed="${r === view}">${esc(r.name)}<small>${r === view ? up + "/" : ""}${total}</small></button></li>`; }).join("");
   const all = [...states.values()], up = all.reduce((s, x) => s + got(x), 0), total = all.reduce((s, x) => s + x.todo.length, 0), W = all.reduce((s, x) => s + waiting(x), 0), G = goneList().length, info = R && R.repos[view.name] || {};
   $("tally").innerHTML = `<span><b>${up}</b> of ${total} ${R ? "changes placed" : "branches grown"} in ${esc(view.name)}</span>` + (W ? `<span><b>${W}</b> waiting on a transplant</span>` : "") +
-    (CH.length ? `<button class="plain" data-chopen="tally" data-fk="chtally" aria-expanded="${chOpen}">${plural(CH.length, "change")} of yours</button>` : "") +
+    (CH.length || SA.length ? `<button class="plain" data-chopen="tally" data-fk="chtally" aria-expanded="${chOpen}">${[CH.length && plural(CH.length, "change") + " of yours", SA.length && SA.length + " set aside"].filter(Boolean).join(" · ")}</button>` : "") +
     (G ? `<span><b>${goneSeen()}</b> of ${G} gone seen</span>` : "") + (info.commit ? `<span>since ${esc(R.ref)}, commit ${esc(info.commit)}</span>` : "") +
-    (lost[view.name] ? `<span>${plural(lost[view.name], "change")} of yours ${lost[view.name] === 1 ? "was" : "were"} dropped, because the graph changed there.</span>` : "") +
     (memoryOnly ? `<span>Progress can't be saved in this browser.</span>` : "");
   $("changes").innerHTML = changesHtml();
   for (const el of document.querySelectorAll("[data-opt]")) el.checked = opts[el.dataset.opt];
@@ -1217,6 +1276,7 @@ document.addEventListener("click", ev => {
   else if (d.chopen) { chOpen = !chOpen; render(chOpen && d.chopen === "tally" ? "chopen" : undefined); if (chOpen && d.chopen === "tally") $("chg").scrollIntoView({ block: "nearest" }); }
   else if (d.copyall) { if (chByHand) { chByHand = false; render(); } else copyAll(); }
   else if (d.undo) { const c = CH[+d.undo]; if (c) undo(c); }
+  else if (d.dismiss) { SA.splice(+d.dismiss, 1); save(); render(SA.length ? "dismiss:" + Math.min(+d.dismiss, SA.length - 1) : "chopen"); }
   else if (d.goto) { const c = CH[+d.goto]; if (c) gotoPiece(c); }
   else if (d.relay) { relay(); render(); }
   else if (d.reshuffle) { saved.seed[st.key] = Math.floor(Math.random() * 4294967296); st.sorted = null; for (const k of Object.keys(grpShown)) delete grpShown[k]; save(); renderPile(); }
@@ -1247,6 +1307,9 @@ document.addEventListener("change", ev => { const k = ev.target.dataset && ev.ta
 document.addEventListener("input", ev => { const d = ev.target.dataset || {}, f = d.note ? flagOf(st, d.note) : d.gnote ? goneFlags()[d.gnote] : null;
   if (f) { if (ev.target.value.trim()) f.n = ev.target.value.trim(); else delete f.n; save(); } });
 document.addEventListener("change", ev => { const d = ev.target.dataset || {}; if (d.note || d.gnote) { CH = allChanges(); $("changes").innerHTML = changesHtml(); } });
+// So is a wording while it is typed: a page that is loaded anew in the middle of it opens the row again with what was typed.
+document.addEventListener("input", ev => { if (!(ev.target.dataset && ev.target.dataset.editbox) || editing == null || !st) return; const n = N[editing];
+  saved.d = { repo: view.name, key: st.key, id: editing, k: fkey(editing), p: refOf(n), q: n.q || "", text: ev.target.value }; save(); });
 document.addEventListener("focusout", ev => { if (ev.target.dataset && ev.target.dataset.editbox && editing != null) commitEdit(ev.target.value); });
 document.addEventListener("keydown", ev => {
   if (ev.target.dataset && ev.target.dataset.editbox) {
@@ -1272,7 +1335,11 @@ addEventListener("scroll", fitSide, { passive: true }); addEventListener("resize
 wide.addEventListener("change", () => { if (states) render(); });
 if (window.ResizeObserver) new ResizeObserver(fit).observe($("phead"));
 
-if (D.repos.length) { pickRepo(saved.repo); render(); if (st) toStart(); }
+if (D.repos.length) {
+  if (older) { const now = saved.repo; for (const r of D.repos) { pickRepo(r.name); snap(); } saved.repo = now; older = false; }   // once: every repository's changes get what the graph says with them
+  pickRepo(saved.repo); const draft = takeDraft(); save(); render(); if (st) toStart();
+  const box = draft && document.querySelector("[data-editbox]"); if (box) { box.focus({ preventScroll: true }); box.setSelectionRange(box.value.length, box.value.length); scrollToNode(editing); }
+}
 else $("scene").innerHTML = `<p class="desc">No tree: none of the repositories has a mission in the how tree.</p>`;
 </script>
 </body>

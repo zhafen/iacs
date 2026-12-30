@@ -410,3 +410,15 @@ def test_a_wide_window_keeps_the_drawing_and_the_pile_in_a_column_of_their_own()
     assert side.index('id="dock"') < side.index('id="pile"')  # the drawing stands above the pile
     assert page.index('<main id="scene"') < page.index('id="side"')  # and in the page the rows still come first
     assert re.search(r"@media \(min-width: 980px\) \{[^@]*\.side \{[^}]*position: sticky", page)
+
+
+def test_what_the_graph_changes_under_the_player_is_set_aside_and_never_dropped():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    for said in ("Set aside, because the graph changed there", "Dismiss", "set aside"):
+        assert said in page
+    assert "dropped" not in page  # no count of what was lost: nothing is
+    code = page[page.index("function makeState"):page.index("function restore(")]
+    assert code.count("setAside(") == 3 and "delete bag[key][k]" in code  # a move, and a flag, wording or move of a branch that stood
+    load = page[page.index("let saved ="):page.index("function save()")]
+    assert all(f"{field}: bag(s.{field})" in load for field in ("limb", "f", "e", "m", "seed", "w", "x"))  # what was saved before loads as it is
+    assert "function save() { snap(); try {" in page  # what the graph says is kept with each change, whenever anything is saved
