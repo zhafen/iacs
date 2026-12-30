@@ -432,3 +432,20 @@ def test_what_the_graph_changes_under_the_player_is_set_aside_and_never_dropped(
     load = page[page.index("let saved ="):page.index("function save()")]
     assert all(f"{field}: bag(s.{field})" in load for field in ("limb", "f", "e", "m", "seed", "w", "x"))  # what was saved before loads as it is
     assert "function save() { snap(); try {" in page  # what the graph says is kept with each change, whenever anything is saved
+
+
+def test_a_repository_is_one_tree_with_a_focus_and_no_view_of_big_branches():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    for gone in ("data-limb", "pickLimb", "Back to the trunk", "Big branch", "big branches stand"):
+        assert gone not in page
+    for said in ('id="focus"', "Whole tree", "Start over in focus only", "∉ this tree", "elsewhere on the tree."):
+        assert said in page
+    assert not re.search(r"\bhang\b|\bhung\b|\bpieces?\b", re.sub(r"<(script|style)>.*?</\\1>", "", page, flags=re.S))  # in what the player reads, a branch is grown
+
+
+def test_progress_saved_per_big_branch_is_merged_and_kept():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    merge = page[page.index("function mergeBigBranches"):page.index("// ---- state of the sitting")]
+    assert all(f'"{field}"' in merge for field in ("v", "m", "e", "f", "w", "seed"))  # every bag that was kept per big branch
+    assert "next.old = old; saved = next" in merge and "JSON.parse(JSON.stringify(saved))" in merge  # on a copy, and the old bags stay
+    assert "try { mergeBigBranches(); } catch (e)" in page  # what is saved is left alone when the merge fails
