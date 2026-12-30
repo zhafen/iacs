@@ -8,7 +8,7 @@ file_info:
           not from reading the full papers (2026-12-30).
     - file_info
 
-iacs_code_review:
+iacs_second_look:
     - description: >
           Read for a reason, or don't read. Machines check first, a person
           reads the few changes where a person's judgement matters, in
@@ -29,7 +29,7 @@ iacs_review_worth:
           review without guilt. "Changes are supposed to be reviewed" is
           not something a review achieves.
     - how: How is the trap of reading changes out of obligation, rather than for a reason, avoided?
-    - how_parent: iacs_code_review
+    - how_parent: iacs_second_look
 
 iacs_review_purposes:
     - description: >
@@ -69,7 +69,7 @@ iacs_review_stopping:
 iacs_review_triage:
     - description: Machines first, then the riskiest changes, a few at a time.
     - how: How is a person's limited reading time spent where the time counts?
-    - how_parent: iacs_code_review
+    - how_parent: iacs_second_look
 
 iacs_review_machine_pass:
     - description: >
@@ -114,7 +114,7 @@ iacs_review_attention:
           assumed. The candidates turn reading into something a person
           does instead of something a person sits through.
     - how: How is reading other people's work kept from being dreary?
-    - how_parent: iacs_code_review
+    - how_parent: iacs_second_look
 
 iacs_review_card_game:
     - description: >
@@ -229,7 +229,7 @@ iacs_review_understanding:
           files hides the purpose; the places a change touches in the how
           graph show it.
     - how: How does a reader grasp what a change means, beyond the lines that differ?
-    - how_parent: iacs_code_review
+    - how_parent: iacs_second_look
 
 iacs_review_change_map:
     - description: >
@@ -254,4 +254,4 @@ iacs_review_omissions:
           that does the search is a todo on
           catch_incomplete_refactors_before_pr in iacs/iacs_manifest/iacs.yaml.
     - how: How is a spot that should have changed, but didn't, found?
-    - how_parent: iacs_code_review
+    - how_parent: iacs_second_look
