@@ -39,7 +39,7 @@ iacs_review_purposes:
           them is enough. Finding defects is the reason most often given,
           but at Microsoft reviews turned up fewer than expected, and gave
           more in shared knowledge and better alternatives (Bacchelli and
-          Bird, 2013).
+          Bird, 2013, https://doi.org/10.1109/ICSE.2013.6606617).
     - how: How is a reason for reading a change put into words?
     - how_parent: iacs_review_worth
 
@@ -103,48 +103,100 @@ iacs_review_batches:
     - how_parent: iacs_review_triage
 
 # ---------------------------------------------------------------------------
-# Attention: the gamified ideas, all candidates
+# Making review less dreary: candidate solutions
 # ---------------------------------------------------------------------------
 
 iacs_review_attention:
     - description: >
-          Open. Reviewers of agent code approve more and comment less as
-          time goes on (https://arxiv.org/html/2606.22721v1), so attention
-          can't be assumed. The candidates below make reading into
-          something a person does instead of something a person sits through.
-    - how: How do a reader's eyes keep from glazing over?
+          Open: the solutions below are candidates, none chosen. Reviewers
+          of agent code approve more and comment less as time goes on
+          (https://arxiv.org/html/2606.22721v1), so attention can't be
+          assumed. The candidates turn reading into something a person
+          does instead of something a person sits through.
+    - how: How is reading other people's work kept from being dreary?
     - how_parent: iacs_code_review
+
+iacs_review_card_game:
+    - description: >
+          Candidate. A game played in short runs of about five changes,
+          all under one how question, riskiest first. Each turn: guess
+          what changed, see the difference, call the change sound or name
+          the faulty line, then see the truth. No leaderboard, streaks or
+          points for volume.
+    - pro: Changes what the reader does, rather than adding rewards on top.
+    - pro: The catch rate shows whether attention held.
+    - con: Making good questions and faults for each change takes work.
+    - con: No study found of a game like this on real, current changes.
+    - solution of: iacs_review_attention
+    - how_parent: iacs_review_attention
 
 iacs_review_guess_first:
     - description: >
-          Candidate. Show the how question, let the reader guess what
-          changed, then show the difference.
-    - pro: Beginners who predicted what code does before being told learned more (Tucker 2024).
-    - con: Tested on people learning to program, not on reviewers.
-    - solution of: iacs_review_attention
-    - how_parent: iacs_review_attention
+          Show the how question and let the player guess what changed
+          before showing the difference. Beginners who predicted what code
+          does before being told learned more (Tucker 2024), though that
+          was people learning to program, not reviewers.
+    - how: How does a turn get the player thinking before the answer shows?
+    - how_parent: iacs_review_card_game
 
 iacs_review_planted_faults:
     - description: >
-          Candidate. Some changes shown carry a deliberate fault, only in
-          the review tool's copy, never in the repository, and always
-          revealed afterwards.
-    - pro: Gives something to find, and the catch rate shows whether attention held.
-    - con: >
-          The evidence is an analogy with airport X-ray screening
-          (https://pmc.ncbi.nlm.nih.gov/articles/PMC3848386), not code review.
-    - con: Each fault needs proof of being one, such as a test that fails.
-    - solution of: iacs_review_attention
-    - how_parent: iacs_review_attention
+          Some changes carry a deliberate fault, only in the game's copy,
+          never in the repository, and always revealed afterwards. Each
+          fault needs proof of being one, such as a test that fails. The
+          evidence is an analogy with airport X-ray screening
+          (https://pmc.ncbi.nlm.nih.gov/articles/PMC3848386).
+    - how: How is there always something to find?
+    - how_parent: iacs_review_card_game
 
 iacs_review_earned_check:
     - description: >
-          Candidate. A change counts as viewed once a question about the
-          change is answered, not when a box is ticked.
-    - pro: Makes approving without reading harder.
-    - con: Slower, and one more obligation if applied to changes not worth a review.
+          A change counts as viewed once the player has answered for the
+          change, not when a box is ticked.
+    - how: How does finishing a turn leave a lasting mark?
+    - how_parent: iacs_review_card_game
+
+iacs_review_treehouse:
+    - description: >
+          Candidate, the user's idea: a tree factory, or treehouse
+          builder. The how tree is the tree. The blueprints are the
+          towers' drawings of the individual files. Arranging the
+          blueprints on the how tree is the player's job.
+    - pro: >
+          Building something is active from the first move, and placing a
+          file takes knowing what the file is for.
+    - pro: Both halves exist already, the how graph and the tower's drawing of each file.
+    - con: >
+          Shows whether a file is in the right place, not whether the
+          file's lines are right.
+    - con: A file whose functions serve several branches has no single right place.
     - solution of: iacs_review_attention
     - how_parent: iacs_review_attention
+
+iacs_review_blueprints:
+    - description: >
+          One piece per file, drawn as the infrastructure tower draws the
+          file's column: a silhouette made from the file's own lines
+          (emc2p's apps/infra_tower).
+    - how: How does a file become a piece to build with?
+    - how_parent: iacs_review_treehouse
+
+iacs_review_placement:
+    - description: >
+          Suggested, not decided. Compare the player's placement with the
+          how_parent recorded in the code. A mismatch is worth a look
+          either way: the player learns what the file is for, or the
+          graph is wrong and gets corrected.
+    - how: How is a spot on the tree judged?
+    - how_parent: iacs_review_treehouse
+
+iacs_review_piece_choice:
+    - description: >
+          Suggested, not decided. Only the files that changed are handed
+          out, with the rest of the tree already built, so a sitting stays
+          short.
+    - how: How many files does the player get to arrange?
+    - how_parent: iacs_review_treehouse
 
 iacs_review_points:
     - description: Candidate. Reward reviewing with points, badges, streaks or rankings.
