@@ -39,7 +39,7 @@ def silhouette(path: Path) -> tuple[int, list[int]]:
     Components
     ----------
     - how: How does a file's text become an outline to draw?
-    - how_parent: scripts.build_treehouse
+    - how_parent: scripts.build_treehouse.find_pieces
     """
     lines = path.read_text(errors="replace").expandtabs(4).splitlines() or [""]
     per = max(1, -(-len(lines) // SLICES))
@@ -52,8 +52,8 @@ def changed_files(repo: Path, base: str) -> set[str]:
 
     Components
     ----------
-    - how: How are the files changed since a git ref found?
-    - how_parent: scripts.build_treehouse
+    - how: How is what differs from a git ref found?
+    - how_parent: scripts.build_treehouse.find_pieces
     """
     def git(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
@@ -114,8 +114,8 @@ def kept_nodes(how: dict, pieces: set[str]) -> set[str]:
 
     Components
     ----------
-    - how: How is the tree cleared of the files to place and of everything beneath them?
-    - how_parent: scripts.build_treehouse
+    - how: How are the files to place, and everything beneath, taken off the tree?
+    - how_parent: scripts.build_treehouse.build_data
     """
     nodes, kept, todo = how["nodes"], set(), [how["root"]]
     while todo:
@@ -134,7 +134,7 @@ def correct_spots(piece: str, parents: dict[str, list[str]], kept: set[str]) -> 
     Components
     ----------
     - how: How is the right branch for a file worked out?
-    - how_parent: scripts.build_treehouse
+    - how_parent: scripts.build_treehouse.build_data
     """
     spots, seen, todo = [], set(), list(parents.get(piece, ()))
     while todo:
@@ -157,7 +157,7 @@ def board_tree(how: dict, kept: set[str], spots: set[str], repos: list[Path]) ->
     Components
     ----------
     - how: How is the tree to climb cut down to what the page shows?
-    - how_parent: scripts.build_treehouse
+    - how_parent: scripts.build_treehouse.build_data
     """
     nodes, dirs, useful = how["nodes"], {r.name: r for r in repos}, {}
 
@@ -198,7 +198,7 @@ def repo_views(how: dict, board: dict[str, dict], pieces: list[dict], repos: lis
     Components
     ----------
     - how: How does each repository get a tree of only the relevant branches?
-    - how_parent: scripts.build_treehouse
+    - how_parent: scripts.build_treehouse.build_data
     """
     parents = _parents(board)
     views = []

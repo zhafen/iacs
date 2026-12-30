@@ -158,7 +158,9 @@ iacs_review_earned_check:
 
 iacs_review_treehouse:
     - description: >
-          Candidate, the user's idea: a tree factory, or treehouse
+          Candidate, the user's idea, with a first version built
+          (scripts/build_treehouse.py and static/treehouse.html, 2026-12-30)
+          and not yet judged by play: a tree factory, or treehouse
           builder. The how tree is the tree. The blueprints are the
           towers' drawings of the individual files. Arranging the
           blueprints on the how tree is the player's job.
@@ -175,26 +177,39 @@ iacs_review_treehouse:
 
 iacs_review_blueprints:
     - description: >
-          One piece per file, drawn as the infrastructure tower draws the
-          file's column: a silhouette made from the file's own lines
-          (emc2p's apps/infra_tower).
+          One piece per Python file recorded as a module in the how
+          tree, drawn as the infrastructure tower draws the file's
+          column: a silhouette made from the file's own lines (emc2p's
+          apps/infra_tower, done again in a few lines here). The piece
+          shows the file's name, size and a link to the source; the
+          file's own how question and description stay hidden until the
+          house stands. The board is the how tree without those modules
+          and without what hangs beneath them.
     - how: How does a file become a piece to build with?
     - how_parent: iacs_review_treehouse
 
 iacs_review_placement:
     - description: >
-          Suggested, not decided. Compare the player's placement with the
-          how_parent recorded in the code. A mismatch is worth a look
-          either way: the player learns what the file is for, or the
-          graph is wrong and gets corrected.
+          The player's placement is compared with the how_parent
+          recorded in the code; for a file under another file, with the
+          nearest branch still on the board. A miss says how far off
+          (further out, too far out, a neighbouring twig, the right big
+          branch, another part of the tree) and never the answer. After
+          three misses the answer can be shown. First tries, later tries
+          and shown answers are counted apart, with no points. A
+          mismatch is worth a look either way: the player learns what
+          the file is for, or the graph is wrong and gets corrected.
     - how: How is a spot on the tree judged?
     - how_parent: iacs_review_treehouse
 
 iacs_review_piece_choice:
     - description: >
-          Suggested, not decided. Only the files that changed are handed
-          out, with the rest of the tree already built, so a sitting stays
-          short.
+          Six at a time, the largest first, one repository at a time,
+          round after round until every file stands. With --changed BASE
+          only the files changed since that git ref are handed out, and
+          the houses of the others stand already. Progress is kept in
+          the browser per file and silhouette, so a file that changes
+          comes back as a blueprint.
     - how: How many files does the player get to arrange?
     - how_parent: iacs_review_treehouse
 
