@@ -207,7 +207,8 @@ function shapes(L) {
          palette   {paper, wood, bud, building, line, door, highlight}: any CSS colours, set as custom properties on the element;
                    with ``paper`` a background is drawn
          style     true to put LLW.CSS inside the element, for a page without rules for these classes
-         title     text for the whole drawing (aria-label); cls: extra classes of the svg element */
+         title     text for the whole drawing (aria-label); cls: extra classes of the svg element
+         fragment  true for what goes inside the element only: pieces to add to a drawing that stands */
 function render(L, opts) {
   opts = opts || {};
   var see = tester(opts.visible), ghost = opts.ghost == null ? function () { return false; } : tester(opts.ghost), d = shapes(L), f = d.f;
@@ -230,10 +231,12 @@ function render(L, opts) {
     var one = '<path class="' + cls("llw-limb", id) + '" data-id="' + esc(id) + '" d="' + d.limbs[i] + '"' + (id === opts.fresh ? from(l.p[0], l.p[1]) : "") + ">" + title(id) + "</path>";
     if (hi[id]) last += one; else wood += one;
     if (l.bud) buds += '<circle class="' + cls("llw-bud", id) + '" data-id="' + esc(id) + '" cx="' + f(l.p[6]) + '" cy="' + f(l.p[7]) + '" r="' + f(l.bud) + '"' + (id === opts.fresh ? from(l.p[0], l.p[1]) : "") + "/>"; }
+  var inner = '<g class="llw-wood">' + wood + last + "</g>" + planks + "<g>" + buds + "</g>" + houses;
+  if (opts.fragment) return inner;
   return '<svg xmlns="http://www.w3.org/2000/svg" class="llw' + (opts.cls ? " " + esc(opts.cls) : "") + '" viewBox="' + f(b.x) + " " + f(b.y) + " " + f(b.w) + " " + f(b.h) + '"' +
     (vars ? ' style="' + vars + '"' : "") + (opts.title ? ' role="img" aria-label="' + esc(opts.title) + '"' : "") + ">" + (opts.style ? "<style>" + CSS + "</style>" : "") +
     (pal.paper ? '<rect class="llw-paper" x="' + f(b.x) + '" y="' + f(b.y) + '" width="' + f(b.w) + '" height="' + f(b.h) + '"/>' : "") +
-    '<g class="llw-wood">' + wood + last + "</g>" + planks + "<g>" + buds + "</g>" + houses + "</svg>";
+    inner + "</svg>";
 }
 
 // The drawn piece nearest a point of the drawing (in the units of the viewBox), within ``radius``; a building under the point wins.

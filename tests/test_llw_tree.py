@@ -54,6 +54,7 @@ out.svgHi = LLW.render(out.wood, { highlight: "h1b", fresh: "h1b", classOf: id =
 out.svgTownPart = LLW.render(out.town, { visible: ["root", "a", "a2", "b"], highlight: "a2", ghost: ["a1"] });
 out.svgPaper = LLW.render(out.tiny, { palette: { paper: "var(--sky)", wood: "#123456", highlight: "red;}<x" }, style: true });
 out.svgBare = LLW.render(out.tiny);
+out.svgAdd = LLW.render(out.wood, { visible: ["h1a"], fragment: true });
 out.path = LLW.pathTo(out.wood, "h1b");
 out.housePath = LLW.pathTo(out.town, "as1");
 const tipOf = (L, id) => L.limbs[L.at[id]].p.slice(6);
@@ -289,6 +290,13 @@ def test_colours_come_from_the_caller(out):
     for old in ("#DFF2FB", "#0E3A5E", "#365658", "#5DAECF", "#CD5680", "#4C7C69"):
         assert old.lower() not in MODULE.read_text().lower()  # the blue palette was dropped
     assert not re.search(r"flower|foliage|blossom", MODULE.read_text(), re.I)
+
+
+def test_a_fragment_is_only_the_pieces_asked_for_to_add_to_a_drawing_that_stands(out):
+    add = out["svgAdd"]
+    assert add.startswith('<g class="llw-wood"><path class="llw-limb" data-id="h1a" d="') and "<svg" not in add
+    assert add.count("<path") == 1 and add.count("<circle") == 1
+    assert re.search(r'data-id="h1a" d="([^"]+)"', add).group(1) in out["svgWood"]  # the same shape as in the whole drawing
 
 
 def test_the_highlight_runs_from_a_piece_down_to_the_root(out):
