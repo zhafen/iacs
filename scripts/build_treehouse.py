@@ -14,12 +14,12 @@ the game itself, the judging and the saved progress live there. The tree is draw
 static/llw_tree.js, which is put into each page. Standard library only.
 
 With ``--both`` three pages are written into OUT_DIR, each with links to the others: ``index.html``, the
-tree builder (static/tree_builder.html), in which the player hangs every branch, twig and bud below a
-big branch back where each belongs, ``treehouse.html``, the treehouse builder, and ``review.html``, the
+tree builder (static/tree_builder.html), in which the player grows every branch, twig and bud below a
+repository's mission back where each belongs, ``treehouse.html``, the treehouse builder, and ``review.html``, the
 review builder. The tree builder is the page a visitor lands on.
 
 The review builder is the tree builder's page with other data, for code review: the tree as it was at
-a git ref stands, and only what differs since then lies in the piles (:func:`build_review_data`). The
+a git ref stands, and only what differs since then lies in the pile (:func:`build_review_data`). The
 ref is ``--since REF``, by default each repository's ``origin/main``. The code at the ref is read
 with ``git show``, so no checkout is touched. The how tree at the ref cannot be built here (that takes
 emc2p), so it is passed in as ``--since-how OLD.json``; for ``origin/main`` it is written by
@@ -277,21 +277,21 @@ def build_data(how: dict, repos: list[Path], changed: str | None = None) -> dict
                 pieces=sorted(placeable, key=lambda p: p["file"]), changed=changed)
 
 
-def limb_pieces(nodes: dict, limb: str, stop: set[str]) -> list[str]:
-    """Ids of all that hangs below a big branch, at any depth, down to functions and variables.
-    A node in ``stop`` (the mission of another repository) is a piece, and nothing below such a
-    node is reached through that node.
+def tree_branches(nodes: dict, mission: str, stop: set[str]) -> list[str]:
+    """Ids of all that grows below a mission, at any depth, down to functions and variables. A node
+    in ``stop`` (the mission of another repository) is one branch, and nothing below such a node
+    is reached through that node.
 
     Components
     ----------
-    - how: How is everything below a big branch gathered into a pile?
+    - how: How is everything below a mission gathered as the branches of one tree?
     - how_parent: scripts.build_treehouse.build_tree_data
     """
-    found, todo = set(), [limb]
+    found, todo = set(), [mission]
     while todo:
         node_id = todo.pop()
         for child in () if node_id in stop else nodes[node_id].get("children", ()):
-            if child in nodes and child != limb and child not in found:
+            if child in nodes and child != mission and child not in found:
                 found.add(child)
                 todo.append(child)
     return sorted(found)
@@ -306,7 +306,7 @@ def tree_node(node: dict, parents: list[str], files: dict[str, int], bases: dict
 
     Components
     ----------
-    - how: How is each piece kept small enough for a page that holds thousands?
+    - how: How is each branch kept small enough for a page that holds thousands?
     - how_parent: scripts.build_treehouse.build_tree_data
     """
     kind, name = node.get("kind") or "concept", node.get("name") or ""
@@ -337,13 +337,16 @@ def tree_node(node: dict, parents: list[str], files: dict[str, int], bases: dict
 
 
 def build_tree_data(how: dict, repos: list[Path]) -> dict:
-    """Everything the tree builder's page needs. For each repository in the tree: its mission, the
-    big branches (the mission's children) and each big branch's pile. For every node in reach: what
-    :func:`tree_node` keeps. A repository's own mission is expanded; another's is one piece.
+    """Everything the tree builder's page needs. For each repository in the tree, one tree: ``root``
+    its mission, ``first`` the mission's children, which stand from the start as the mission does,
+    ``branches`` all that grows below the mission at any depth (those of ``first`` among them), and
+    ``stop`` the missions of other repositories in reach. Whatever of ``branches`` is not in
+    ``first`` is the one pile of the repository. For every node in reach: what :func:`tree_node`
+    keeps. A repository's own mission is expanded; another's is one branch.
 
     Components
     ----------
-    - how: How is the how tree made into piles of branches to hang back?
+    - how: How is the how tree made into one pile of branches to grow back for each repository?
     - how_parent: iacs_review_tree_builder
     """
     nodes, root = how["nodes"], how["root"]
@@ -355,9 +358,10 @@ def build_tree_data(how: dict, repos: list[Path]) -> dict:
         if mine is None:
             continue
         stop = set(missions) - {mine}
-        limbs = [dict(id=c, pieces=limb_pieces(nodes, c, stop)) for c in nodes[mine].get("children", ()) if c in nodes]
-        used.update([mine], *([limb["id"], *limb["pieces"]] for limb in limbs))
-        views.append(dict(name=owner[mine], root=mine, stop=sorted(stop & used), limbs=limbs))
+        branches = tree_branches(nodes, mine, stop)
+        first = list(dict.fromkeys(c for c in nodes[mine].get("children", ()) if c in nodes and c != mine))
+        used.update([mine], branches)
+        views.append(dict(name=owner[mine], root=mine, stop=sorted(stop & set(branches)), first=first, branches=branches))
     parents, files, bases = _parents(nodes), {}, {}
     packed = {i: tree_node(nodes[i], parents.get(i, []), files, bases) for i in sorted(used)}
     for entry in packed.values():
@@ -494,7 +498,7 @@ def code_changes(nodes: dict, refs: dict[str, _Snapshot], gone: bool = False) ->
 
     Components
     ----------
-    - how: How is the code of each piece compared with the code at a git ref?
+    - how: How is the code of each branch compared with the code at a git ref?
     - how_parent: scripts.build_treehouse.build_review_data
     """
     found = {}
@@ -532,7 +536,7 @@ def how_changes(old: dict, new: dict) -> dict[str, list[str]]:
 
     Components
     ----------
-    - how: How are the pieces found whose question or place differs from an earlier how tree?
+    - how: How are the branches found whose question or place differs from an earlier how tree?
     - how_parent: scripts.build_treehouse.build_review_data
     """
     was, now = _parents(old["nodes"]), _parents(new["nodes"])
@@ -580,7 +584,7 @@ def gone_pieces(old: dict, new: dict, names: set[str]) -> dict[str, list[str]]:
 
     Components
     ----------
-    - how: How are the pieces found that left the how tree since a git ref?
+    - how: How are the branches found that left the how tree since a git ref?
     - how_parent: scripts.build_treehouse.build_review_data
     """
     lists: dict[str, list[str]] = {}
@@ -595,12 +599,13 @@ def gone_pieces(old: dict, new: dict, names: set[str]) -> dict[str, list[str]]:
 def build_review_data(how: dict, repos: list[Path], since: str = "origin/main", old_how: dict | None = None) -> dict:
     """The tree builder's data (:func:`build_tree_data`) with a ``review`` block, which turns the page
     into the review builder: all that is the same as at the git ref ``since`` stands from the start,
-    and the piles hold only the pieces that differ. The block holds:
+    and the pile of a repository holds only the branches that differ. The mission's children stand
+    in any case, as in the tree builder; one that differs says so on its row. The block holds:
 
     - ``ref``, and ``how``: whether a how tree of that time was given (``old_how``). Without one only code is compared.
     - ``repos``: per repository the ``commit`` the ref names there and ``cut``, what :func:`cut_diffs`
       left out of its diffs, or a ``note`` where the ref names no commit. Such a repository has
-      nothing in its piles. The repository with the least to show is cut first and passes on what
+      nothing in its pile. The repository with the least to show is cut first and passes on what
       it leaves of its share of DIFF_BUDGET, so a small change keeps long diffs beside a huge one.
     - ``pieces``: per node that differs, ``r`` the reasons (``new``, ``moved``, ``reworded``,
       ``described`` from :func:`how_changes`; ``code`` from :func:`code_changes`), ``h`` a mark of all
@@ -624,7 +629,7 @@ def build_review_data(how: dict, repos: list[Path], since: str = "origin/main", 
             refs[name] = _Snapshot(dirs[name], found.stdout.strip())
             about[name] = dict(commit=found.stdout.strip()[:9])
         else:
-            about[name] = dict(note=f"{name} has no {since} to compare with, so the whole tree stands and nothing is in the piles.")
+            about[name] = dict(note=f"{name} has no {since} to compare with, so the whole tree stands and nothing is in the pile.")
     old = old_how or how
     reasons = {i: why for i, why in how_changes(old, how).items() if _owner(how["nodes"][i]) in refs}
     code = code_changes(how["nodes"], refs)
@@ -758,15 +763,16 @@ def main(argv: list[str] | None = None) -> None:
     if args.both:
         tree, out = build_tree_data(how, args.repos), args.out / LINKS["tree"]
         embed(TREE_TEMPLATE, tree, out, others("tree"))
-        piles = "; ".join(f"{v['name']} " + " ".join(str(len(limb["pieces"])) for limb in v["limbs"]) for v in tree["repos"])
-        print(f"wrote {out}: {len(tree['nodes'])} nodes, piles per big branch: {piles}, {out.stat().st_size // 1024} kB")
+        pile = lambda v: [b for b in v["branches"] if b not in set(v["first"])]
+        piles = "; ".join(f"{v['name']} {len(pile(v))}" for v in tree["repos"])
+        print(f"wrote {out}: {len(tree['nodes'])} nodes, branches to grow: {piles}, {out.stat().st_size // 1024} kB")
         old = json.loads(args.since_how.read_text()) if args.since_how else None
         review, out = build_review_data(how, args.repos, args.since, old), args.out / LINKS["review"]
         embed(TREE_TEMPLATE, review, out, others("review"), variant="review")
         block = review["review"]
-        differs = lambda v: len({p for limb in v["limbs"] for p in limb["pieces"] if p in block["pieces"]})
-        piles = "; ".join(f"{v['name']} {differs(v)} to place, {len(block['gone'].get(v['name'], ()))} gone" for v in review["repos"])
-        cuts = "; ".join(f"{name} {a['cut']['lines']} lines, which leaves {a['cut']['more']} lines of {a['cut']['pieces']} pieces out"
+        differs = lambda v: sum(p in block["pieces"] for p in pile(v))
+        piles = "; ".join(f"{v['name']} {differs(v)} branches to place, {len(block['gone'].get(v['name'], ()))} gone" for v in review["repos"])
+        cuts = "; ".join(f"{name} {a['cut']['lines']} lines, which leaves {a['cut']['more']} lines of {a['cut']['pieces']} branches out"
                          if "cut" in a else f"{name} has no {args.since}" for name, a in block["repos"].items())
         print(f"wrote {out}: since {args.since}{'' if old else ', code only'}: {piles}, {out.stat().st_size // 1024} kB")
         print(f"  a diff is cut to {DIFF_WIDTH} characters a line and to: {cuts}")

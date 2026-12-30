@@ -192,7 +192,7 @@ def test_a_piece_gets_a_new_hash_when_its_file_changes(repo):
     assert _by_file(treehouse.build_data(_how(), [repo]))["demo/pkg/core.py"]["hash"] != before
 
 
-# ---- the tree builder: every node below a big branch is a piece to hang back ----
+# ---- the tree builder: every node below a mission's children is a branch to grow back ----
 
 def _tree_how():
     """The tree above, with what the tree builder has to cope with: the other repository's mission
@@ -212,23 +212,32 @@ def _tree(how=None, repos=("demo",)):
     return treehouse.build_tree_data(how or _tree_how(), [Path(r) for r in repos])
 
 
-def _limbs(data, repo="demo"):
-    return {limb["id"]: limb["pieces"] for limb in next(v for v in data["repos"] if v["name"] == repo)["limbs"]}
+def _view(data, repo="demo"):
+    return next(v for v in data["repos"] if v["name"] == repo)
 
 
-def test_tree_starts_with_the_mission_and_its_big_branches():
+def _pile(data, repo="demo"):
+    view = _view(data, repo)
+    return [b for b in view["branches"] if b not in view["first"]]
+
+
+def test_tree_starts_with_the_mission_and_its_children():
     view = _tree()["repos"][0]
+    assert set(view) == {"name", "root", "stop", "first", "branches"}
     assert (view["name"], view["root"]) == ("demo", "mission")
-    assert [limb["id"] for limb in view["limbs"]] == ["engine", "checks"]
+    assert view["first"] == ["engine", "checks"] and set(view["first"]) < set(view["branches"])  # they stand, in the graph's order
 
 
-def test_pile_is_everything_below_the_big_branch_down_to_functions():
-    assert _limbs(_tree())["engine"] == sorted(["core", "core_fn", "core_group", "helpers", "shared", "run", "page"])
-
-
-def test_another_repositorys_mission_is_one_piece_and_not_expanded():
+def test_one_pile_holds_everything_below_the_missions_children_down_to_functions():
     data = _tree()
-    assert _limbs(data)["checks"] == sorted(["test_core", "shared", "other_mission", "option", "const"])
+    assert _pile(data) == sorted(["core", "core_fn", "core_group", "helpers", "shared", "run", "page", "test_core", "other_mission", "option", "const"])
+    assert _view(data)["branches"] == sorted(_pile(data) + ["engine", "checks"])
+    assert "mission" not in _view(data)["branches"]
+
+
+def test_another_repositorys_mission_is_one_branch_and_not_expanded():
+    data = _tree()
+    assert "other_mission" in _pile(data)
     assert "other_mod" not in data["nodes"] and data["nodes"]["other_mission"]["c"] == []
     assert data["repos"][0]["stop"] == ["other_mission"]
 
@@ -236,7 +245,8 @@ def test_another_repositorys_mission_is_one_piece_and_not_expanded():
 def test_a_repositorys_own_mission_is_expanded_in_its_own_game():
     data = _tree(repos=("demo", "other"))
     assert [v["name"] for v in data["repos"]] == ["demo", "other"]
-    assert _limbs(data, "other") == {"other_mod": []}
+    other = _view(data, "other")
+    assert (other["first"], other["branches"], other["stop"]) == (["other_mod"], ["other_mod"], [])
     assert data["nodes"]["other_mission"]["c"] == ["other_mod"]  # and "stop" keeps demo's game from going below
 
 
@@ -244,9 +254,9 @@ def test_a_repository_without_a_mission_gets_no_game():
     assert _tree(repos=("nowhere",))["repos"] == []
 
 
-def test_a_node_with_several_parents_is_in_each_pile_and_a_child_of_each():
+def test_a_node_with_several_parents_is_in_the_pile_once_and_a_child_of_each():
     data = _tree()
-    assert "shared" in _limbs(data)["engine"] and "shared" in _limbs(data)["checks"]
+    assert _pile(data).count("shared") == 1
     assert "shared" in data["nodes"]["engine"]["c"] and "shared" in data["nodes"]["checks"]["c"]
 
 
