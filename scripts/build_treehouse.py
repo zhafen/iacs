@@ -10,7 +10,8 @@ HOW.json is the joined how tree (story-simulator's scripts/build_how_graph.sh wr
 name is the first part of each ``location`` in the tree (``iacs/iacs/registrar.py``). With
 ``--changed BASE`` only the files changed since the git ref BASE are handed out, and every other
 file's house stands on its branch already. The page is static/treehouse.html with the data put in;
-the game itself, the judging and the saved progress live there. Standard library only.
+the game itself, the judging and the saved progress live there. The tree is drawn by
+static/llw_tree.js, which is put into each page. Standard library only.
 
 With ``--both`` two pages are written into OUT_DIR, each with a link to the other: ``index.html``, the
 tree builder (static/tree_builder.html), in which the player hangs every branch, twig and bud below a
@@ -35,6 +36,7 @@ from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "static" / "treehouse.html"
 TREE_TEMPLATE = TEMPLATE.with_name("tree_builder.html")
+DRAWING = TEMPLATE.with_name("llw_tree.js")  # what draws the tree in both pages; goes in where a template says /*LLW*/
 PAGES = {"index.html": TREE_TEMPLATE, "treehouse.html": TEMPLATE}  # what --both writes; the tree builder comes first
 SLICES = 48  # most slices in one silhouette
 CODE_KINDS = {"function", "class", "variable", "call"}
@@ -349,6 +351,8 @@ def build_tree_data(how: dict, repos: list[Path]) -> dict:
 def embed(template: Path, data: dict, out: Path, other: str | None = None) -> None:
     """Put the data into a template and write the page. ``other``, the file name of the other game's
     page, turns on the template's link to that page, which waits in a comment (``<!--OTHER ... -->``).
+    Where the template says ``/*LLW*/``, the code that draws the tree (static/llw_tree.js) goes in,
+    written so that nothing of the code can end the script element.
 
     Components
     ----------
@@ -359,6 +363,8 @@ def embed(template: Path, data: dict, out: Path, other: str | None = None) -> No
     # element, or open a comment in which the parser would pass over the real end.
     text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\u0021--")
     page = template.read_text()
+    if "/*LLW*/" in page:  # before the data goes in, so no text of the data is taken for the mark
+        page = page.replace("/*LLW*/", DRAWING.read_text().replace("</", "<\\/").replace("<!--", "<\\u0021--"))
     if other:
         head, mark, tail = page.partition("<!--OTHER ")
         link, end, tail = tail.partition(" -->")

@@ -359,3 +359,22 @@ def test_the_tree_builders_page_meets_the_rules_for_a_published_page():
                     r'<meta name="claude:search" content="[^"]{80,}">\s*<meta name="viewport"', page)
     assert not re.search(r'\b(alert|confirm|prompt)\(', page)
     assert not re.search(r'(src|href)="https?:', page) and "@import" not in page and "url(" not in page
+
+
+def test_the_drawing_code_goes_in_where_a_template_asks(tmp_path):
+    template, out = tmp_path / "t.html", tmp_path / "out.html"
+    template.write_text('<script>/*LLW*/</script>\n<script type="application/json" id="data">/*DATA*/</script>\n')
+    treehouse.embed(template, {"note": "/*LLW*/ in the data stays"}, out)
+    page = out.read_text()
+    code = page[len("<script>"):page.index("</script>")]
+    assert "LLW" in code and "layout" in code and len(code) > 2000
+    assert "</" not in code and "<!--" not in code  # nothing of the code ends the script element or hides its end
+    assert code.replace("<\\/", "</") == treehouse.DRAWING.read_text()  # and the code is whole
+    assert _embedded(page) == {"note": "/*LLW*/ in the data stays"}
+
+
+def test_a_template_without_the_mark_gets_no_drawing_code(tmp_path):
+    template, out = tmp_path / "t.html", tmp_path / "out.html"
+    template.write_text('<p>plain</p><script type="application/json" id="data">/*DATA*/</script>')
+    treehouse.embed(template, {"a": 1}, out)
+    assert out.read_text() == '<p>plain</p><script type="application/json" id="data">{"a":1}</script>'

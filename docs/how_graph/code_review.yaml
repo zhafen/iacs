@@ -271,12 +271,36 @@ iacs_review_winter_tree:
           The page of the game. The tree under the chosen big branch
           shows twice: as nested rows that open and close, where pieces
           are hung and each row's bud is coloured by how the piece got
-          there, and as a drawing of a leafless tree with one stroke per
-          piece and a bud at every tip. The pile is beside the tree on a
-          wide screen and a sheet at the bottom of a narrow one.
+          there, and as a drawing of a leafless tree in which every
+          piece on the tree is a limb of its own and every tip ends in a
+          bud. The drawing is laid out once from the whole branch, so
+          nothing moves as pieces go up. Pressing a limb finds its row,
+          and holding or reading a row marks its path in the drawing.
+          The pile is beside the tree on a wide screen and a sheet at
+          the bottom of a narrow one.
     - source_file: static/tree_builder.html
     - how: How does the player see the tree take shape?
     - how_parent: iacs_review_tree_builder
+
+iacs_review_llw_drawing:
+    - description: >
+          The LLW tree, one piece of code for both games. A hierarchy
+          becomes a maple-like tree by fixed rules, with a hash of each
+          id in place of chance: a node weighs as many leaves as hang
+          below, each level is 0.8 times as long as the level before and
+          the trunk grows with the square root of the leaves, the
+          heaviest child carries straight on and the others turn aside
+          by 31 to 45 degrees at places the golden angle picks, a limb
+          is a cubic curve, and wood is as wide as its share of the load
+          to the power 0.4. The tree builder ends every branch in a
+          bud. The treehouse builder stops at files: each file is a
+          building 54 to 144 units high by the logarithm of its lines,
+          with an outline of 32 bands of the file's own text, in a level
+          row at the tip of its branch, a quarter of a building apart.
+          Colours come from the page that draws.
+    - source_file: static/llw_tree.js
+    - how: How is a hierarchy drawn as the same tree every time?
+    - how_parent: iacs_review_winter_tree
 
 iacs_review_points:
     - description: Candidate. Reward reviewing with points, badges, streaks or rankings.
