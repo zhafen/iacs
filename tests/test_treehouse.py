@@ -440,7 +440,7 @@ def test_a_repository_is_one_tree_with_a_focus_and_no_view_of_big_branches():
         assert gone not in page
     for said in ('id="focus"', "Whole tree", "Start over in focus only", "∉ this tree", "elsewhere on the tree."):
         assert said in page
-    assert not re.search(r"\bhang\b|\bhung\b|\bpieces?\b", re.sub(r"<(script|style)>.*?</\\1>", "", page, flags=re.S))  # in what the player reads, a branch is grown
+    assert not re.search(r"\bhang\b|\bhung\b|\bpieces?\b", re.sub(r"<(script|style)>.*?</\1>", "", page, flags=re.S))  # in what the player reads, a branch is grown
 
 
 def test_progress_saved_per_big_branch_is_merged_and_kept():
