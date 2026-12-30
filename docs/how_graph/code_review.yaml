@@ -243,8 +243,12 @@ iacs_review_tree_builder:
           mission and the big branches, the mission's children, stand.
           The player chooses a big branch, gets everything below, at any
           depth and down to single functions, as loose pieces, and hangs
-          each piece on the parent recorded in the code until the pile is
-          empty. A bare tree in winter: wood, twigs and buds, nothing else.
+          each piece on a branch until the pile is empty. The graph is a
+          record that may be wrong, so nothing is scored: where the
+          player's place differs from the recorded parent, the piece can
+          hang there as a move, and moves, rewordings and flags are
+          copied out as text to act on. A bare tree in winter, in the
+          Apollo palette: wood, twigs and buds, nothing else.
     - pro: >
           Asks for the structure of the how tree itself, where the
           treehouse builder asks only where whole files go.
@@ -253,8 +257,8 @@ iacs_review_tree_builder:
           Hundreds of pieces below one big branch are a long sitting, and
           many functions have no question of their own to go by.
     - con: >
-          Shows whether a piece hangs where the code says, not whether
-          the code's lines are right.
+          Shows where a reader would hang a piece, not whether the
+          code's lines are right.
     - solution of: iacs_review_attention
     - how_parent: iacs_review_attention
 
@@ -274,18 +278,28 @@ iacs_review_pile:
 
 iacs_review_hanging:
     - description: >
-          A piece hangs when the branch pressed is one of the parents
-          recorded for the piece. A miss says how far off (further out,
-          too far out, a neighbouring twig, elsewhere on the big branch)
-          and never the answer; after three misses the answer can be
-          shown. A piece whose parent is still in the pile cannot be
-          hung, and trying counts as no miss. First tries, later tries
-          and shown answers are counted apart, with no points. Each
-          branch on the tree says how many pieces that hang straight
-          from there are still missing. Progress is kept in the browser
-          per big branch and piece, so a piece whose question or parent
-          changes comes back to the pile.
-    - how: How is an attempt to hang a piece judged?
+          A piece is hung by picking it and pressing a branch, or by
+          dragging it there (on touch from a grip or after a long
+          press). On one of the parents recorded for the piece, the
+          piece hangs. Anywhere else the page says how far the recorded
+          parent is (further out, back toward the trunk, a neighbour,
+          elsewhere on the big branch; or in shorthand as steps toward
+          and away from the trunk, d = 2 (↓1 ↑1)) and never where, and
+          offers "I'd put it here", which hangs the piece on the
+          pressed branch as a move of the player's, and "Show me",
+          which hangs the piece where the graph has it. Nothing is
+          counted as right or wrong. Any branch on the tree can be
+          moved with what hangs from it (by dragging a handle, or by
+          pressing the handle and then the new branch), reworded, or
+          flagged with one press as maybe in the wrong spot, with a
+          note if wanted. The drawing keeps its layout until
+          "Rerender". "Your changes" lists every move, wording and flag
+          with an undo, and "Copy all" gives one line of text a change,
+          with the full name of the entity. Progress and changes are
+          kept in the browser per big branch and piece, so a piece
+          whose question or parent changes comes back to the pile and
+          the player's changes to it are dropped.
+    - how: How does a player hang, move, reword or flag a piece?
     - how_parent: iacs_review_tree_builder
 
 iacs_review_delta_builder:
@@ -322,14 +336,18 @@ iacs_review_winter_tree:
     - description: >
           The page of the game. The tree under the chosen big branch
           shows twice: as nested rows that open and close, where pieces
-          are hung and each row's bud is coloured by how the piece got
-          there, and as a drawing of a leafless tree in which every
+          are hung and each row starts with a mark of its kind
+          (question, file, class, function, variable), and as a drawing of a leafless tree in which every
           piece on the tree is a limb of its own and every tip ends in a
           bud. The drawing is laid out once from the whole branch, so
           nothing moves as pieces go up. Pressing a limb finds its row,
           and holding or reading a row marks its path in the drawing.
           The pile is beside the tree on a wide screen and a sheet at
-          the bottom of a narrow one.
+          the bottom of a narrow one. With the trunk at the bottom, the
+          default, the rows grow upward as the drawing does. Settings
+          shared with the treehouse builder also hide entity names,
+          turn hints to shorthand and shuffle the pile within its
+          groups.
     - source_file: static/tree_builder.html
     - how: How does the player see the tree take shape?
     - how_parent: iacs_review_tree_builder

@@ -379,3 +379,26 @@ def test_a_template_without_the_mark_gets_no_drawing_code(tmp_path):
     template.write_text('<p>plain</p><script type="application/json" id="data">/*DATA*/</script>')
     treehouse.embed(template, {"a": 1}, out)
     assert out.read_text() == '<p>plain</p><script type="application/json" id="data">{"a":1}</script>'
+
+
+APOLLO = set("""172038 253a5e 3c5e8b 4f8fba 73bed3 a4dddb 19332d 25562e 468232 75a743 a8ca58 d0da91 4d2b32 7a4841 ad7757 c09473
+    d7b594 e7d5b3 341c27 602c2c 884b2b be772b de9e41 e8c170 241527 411d31 752438 a53030 cf573c da863e 1e1d39 402751 7a367b a23e8c
+    c65197 df84a5 090a14 10141f 151d28 202e37 394a50 577277 819796 a8b5b2 c7cfcc ebede9""".split())
+APOLLO_RGB = {" ".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4)) for h in APOLLO}
+
+
+def test_the_tree_builders_colours_are_all_of_the_apollo_palette():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    style = page[page.index("<style>"):page.index("</style>")]
+    assert set(re.findall(r"#([0-9a-fA-F]{6})\b", style)) <= APOLLO and not re.search(r"#[0-9a-fA-F]{3}\b(?![0-9a-fA-F])", style)
+    assert set(re.findall(r"rgb\((\d+ \d+ \d+)", page)) <= APOLLO_RGB
+    assert "color-mix" not in page and not re.search(r":\s*(white|black)\b", style)
+
+
+def test_the_tree_builder_scores_nothing_and_keeps_the_players_changes():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    assert not re.search(r"first try|\bmiss(es|ed)?\b|not earned", page, flags=re.I)
+    for said in ("I'd put it here", "Show me", "Rerender", "Copy all", "Your changes", "This may be in the wrong spot"):
+        assert said in page
+    for key in ("tree-builder.v1", "review-builder.v1", "tree-games.settings.v1", "shuffle", "hideNames", "mathHints", "trunkDown"):
+        assert key in page
