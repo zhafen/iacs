@@ -367,7 +367,7 @@ iacs_def_cost_budget:
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_entity_depth:
     - same_as: iacs_component.entity_depth
-    - how: How is an entity's depth in the hierarchy recorded once computed?
+    - how: How is the level an entity sits at in the hierarchy recorded once computed?
     - how_parent: iacs_derived_scores_schema
 iacs_def_normalized_cost_total:
     - same_as: iacs_component.normalized_cost_total
