@@ -631,8 +631,8 @@ function render(focus) {
   const was = $("scape"), at = was && was.scrollWidth > was.clientWidth ? [was.scrollLeft, was.scrollTop] : null;
   wanted = null;
   renderTop(); if (st) renderLimb(); else renderTrunk(); mountPortrait(); renderPile();
-  const sc = $("scape");   // a drawing at full size stays where it was panned to; a new one starts at the foot of the trunk
-  if (sc && sc.scrollWidth > sc.clientWidth) { const to = at || [(sc.scrollWidth - sc.clientWidth) / 2, sc.scrollHeight]; sc.scrollLeft = to[0]; sc.scrollTop = to[1]; }
+  const sc = $("scape");   // a drawing at full size stays where it was panned to; a new one starts at the middle of the tree
+  if (sc && sc.scrollWidth > sc.clientWidth) { const to = at || [(sc.scrollWidth - sc.clientWidth) / 2, (sc.scrollHeight - sc.clientHeight) / 2]; sc.scrollLeft = to[0]; sc.scrollTop = to[1]; }
   if (same) { const el = keep && document.querySelector(`[data-node="${CSS.escape(keep.id)}"] > .line`);
     if (el) { const by = el.getBoundingClientRect().top - keep.top; if (Math.abs(by) >= 1) scrollBy(0, by); } else if (scrollY !== y) scrollTo(0, y); }
   if (sheet && !wasSheet && ui) $("pbody").scrollTop = ui.scroll;
