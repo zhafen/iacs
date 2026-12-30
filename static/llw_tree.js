@@ -26,7 +26,7 @@ var DEFAULTS = {
   pipeExponent: 0.40,    // width = trunk width * (load / total load) ^ this
   minRefLeaves: 24,      // a tree with fewer leaves is measured against this many: no oversized trunk
   trunkLength: 100,      // the trunk of a one-leaf tree; the trunk of any tree is this * sqrt(leaves)
-  trunkLengthBuildings: 62,   // the same for "buildings", where the unit is set by the size of a building
+  trunkLengthBuildings: 76,   // the same for "buildings", where the unit is set by the size of a building
   trunkRatio: 0.11,      // width of the trunk of a tree at or over the reference load, per unit of trunk length
   shareFloor: 0.55,      // a limb with a vanishing share of the parent's leaves is this much of a level long
   lengthJitter: 0.10,    // side limbs only, by hash
