@@ -242,11 +242,11 @@ iacs_review_tree_builder:
           2026-12-30) and not yet judged by play: a tree builder. The
           mission and the big branches, the mission's children, stand.
           The player chooses a big branch, gets everything below, at any
-          depth and down to single functions, as loose pieces, and hangs
-          each piece on a branch until the pile is empty. The graph is a
+          depth and down to single functions, as loose branches, and grows
+          each one on its parent until the pile is empty. The graph is a
           record that may be wrong, so nothing is scored: where the
-          player's place differs from the recorded parent, the piece can
-          hang there as a move, and moves, rewordings and flags are
+          player's place differs from the recorded parent, the branch can
+          grow there as a move, and moves, rewordings and flags are
           copied out as text to act on. A bare tree in winter, in the
           Apollo palette: wood, twigs and buds, nothing else.
     - pro: >
@@ -254,52 +254,52 @@ iacs_review_tree_builder:
           treehouse builder asks only where whole files go.
     - pro: Needs nothing but the how graph, so every node takes part, also those without a file.
     - con: >
-          Hundreds of pieces below one big branch are a long sitting, and
+          Hundreds of branches below one big branch are a long sitting, and
           many functions have no question of their own to go by.
     - con: >
-          Shows where a reader would hang a piece, not whether the
+          Shows where a reader would grow a branch, not whether the
           code's lines are right.
     - solution of: iacs_review_attention
     - how_parent: iacs_review_attention
 
 iacs_review_pile:
     - description: >
-          Every piece of the chosen big branch is in the pile, grouped by
+          Every branch below the chosen big branch is in the pile, grouped by
           kind (branches that ask a question, branches without one,
           Python files, other files, classes, functions, variables) and
           sorted by letter within a group, never in the order of the
-          tree. Groups fold and show their counts, fifty pieces show at a
+          tree. Groups fold and show their counts, fifty branches show at a
           time, and a word filter searches questions, names, files and
           descriptions. In piles of more than thirty, a switch that
-          starts on leaves out the pieces whose own parent is not on the
-          tree yet; the switch says that a piece can be hung, not where.
-    - how: How does a player find one piece among hundreds?
+          starts on leaves out the branches whose own parent is not on the
+          tree yet; the switch says that a branch can be grown, not where.
+    - how: How does a player find one branch among hundreds?
     - how_parent: iacs_review_tree_builder
 
 iacs_review_hanging:
     - description: >
-          A piece is hung by picking it and pressing a branch, or by
-          dragging it there (on touch from a grip or after a long
-          press). On one of the parents recorded for the piece, the
-          piece hangs. Anywhere else the page says how far the recorded
+          A branch from the pile is grown by picking it and pressing a
+          branch of the tree, or by dragging it there (on touch from a
+          grip or after a long press). On one of the parents recorded
+          for the branch, the branch grows. Anywhere else the page says how far the recorded
           parent is (further out, back toward the trunk, a neighbour,
           elsewhere on the big branch; or in shorthand as steps toward
           and away from the trunk, d = 2 (↓1 ↑1)) and never where, and
-          offers "I'd put it here", which hangs the piece on the
-          pressed branch as a move of the player's, and "Show me",
-          which hangs the piece where the graph has it. Nothing is
+          offers "I'd grow it here", which grows the branch on the
+          pressed one as a move of the player's, and "Show me",
+          which grows the branch where the graph has it. Nothing is
           counted as right or wrong. Any branch on the tree can be
-          moved with what hangs from it (by dragging a handle, or by
+          moved with what grows from it (by dragging a handle, or by
           pressing the handle and then the new branch), reworded, or
           flagged with one press as maybe in the wrong spot, with a
           note if wanted. The drawing keeps its layout until
           "Rerender". "Your changes" lists every move, wording and flag
           with an undo, and "Copy all" gives one line of text a change,
           with the full name of the entity. Progress and changes are
-          kept in the browser per big branch and piece, so a piece
+          kept in the browser per big branch and branch, so a branch
           whose question or parent changes comes back to the pile and
           the player's changes to it are dropped.
-    - how: How does a player hang, move, reword or flag a piece?
+    - how: How does a player grow, move, reword or flag a branch?
     - how_parent: iacs_review_tree_builder
 
 iacs_review_delta_builder:
@@ -309,38 +309,38 @@ iacs_review_delta_builder:
           and not yet judged by play: the review builder, the tree
           builder turned to code review. The tree stands as it was at a
           git ref, by default origin/main. The piles hold only the
-          pieces that differ since: new, moved to another parent,
+          branches that differ since: new, moved to another parent,
           reworded in the question, described anew, or changed in the
-          piece's own lines of code, each with its reasons as tags and
+          branch's own lines of code, each with its reasons as tags and
           its diff. A class or a file owns only the lines outside the
-          functions defined there, so one change is one piece. What
-          hangs unchanged below a changed piece comes along when the
-          piece is hung. A moved piece leaves a faded row and a dashed
-          twig where it hung before. Pieces that left the tree are
+          functions defined there, so one change is one branch. What
+          grows unchanged below a changed branch comes along when that
+          branch is grown. A moved branch leaves a faded row and a dashed
+          twig where it grew before. Branches that left the tree are
           listed with the lines that went and ticked as seen. The
-          review is done when every pile is empty and every gone piece
+          review is done when every pile is empty and every gone branch
           is ticked. The how tree of the ref is built apart
           (story-simulator's scripts/build_how_graph.sh --at) and
           handed to the build.
     - pro: Each change is read at the question the change answers, the way iacs_review_change_map shows changes, and placing a change shows whether the reader knows what the change is for.
     - pro: The pile is only as big as the change, where the tree builder's pile is the whole tree.
     - con: >
-          Diffs are cut to fit one page (60 lines a piece at most, fewer
+          Diffs are cut to fit one page (60 lines a branch at most, fewer
           when a repository changed much), so a long change is read at
           the source.
-    - con: Lines that changed in a file without any piece on the tree are not shown.
+    - con: Lines that changed in a file without any branch on the tree are not shown.
     - how: How is a change since a git ref reviewed by building the tree out from where the tree stood?
     - how_parent: iacs_review_tree_builder
 
 iacs_review_winter_tree:
     - description: >
           The page of the game. The tree under the chosen big branch
-          shows twice: as nested rows that open and close, where pieces
-          are hung and each row starts with a mark of its kind
+          shows twice: as nested rows that open and close, where branches
+          are grown and each row starts with a mark of its kind
           (question, file, class, function, variable), and as a drawing of a leafless tree in which every
-          piece on the tree is a limb of its own and every tip ends in a
-          bud. The drawing is laid out once from the whole branch, so
-          nothing moves as pieces go up. Pressing a limb finds its row,
+          branch on the tree is a limb of its own and every tip ends in a
+          bud. The drawing is laid out once from the whole big branch, so
+          nothing moves as branches go up. Pressing a limb finds its row,
           and holding or reading a row marks its path in the drawing.
           The pile is beside the tree on a wide screen and a sheet at
           the bottom of a narrow one. With the trunk at the bottom, the
