@@ -293,7 +293,7 @@ body.dragging * { cursor: grabbing !important; }
 .ptools input[type=search] { width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--field); }
 .focus { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
 .focus select { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--field); font-weight: 400; text-overflow: ellipsis; }
-.focus.on select { border: 2px solid var(--go); font-weight: 600; }
+.focus.on select { border: 2px solid var(--go); font-weight: 600; } .focus[hidden] { display: none; }
 .fnote { margin: 0 0 6px; font-size: 14px; color: var(--soft); } .fnote b { color: var(--ink); } .fnote[hidden] { display: none; }
 .psw { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 0 0 4px; }
 .psw .plain { font-size: 14px; } .psw .plain[hidden] { display: none; }
@@ -1148,7 +1148,7 @@ function renderScene() {
   setHtml($("shead"), headHtml(size, rest) + (R ? reviewSign(size) : "") + (rest ? "" : doneHtml(size)));
   $("shead").firstChild.classList.toggle("target", !!act);
   const lit = focus ? drawnUnder(st, focus) : null;
-  portrait(st.key + ":" + st.ver + ":" + (focus || ""), limbScene(st).L, standingWithGhosts(st), x => (x === st.id ? "" : ghostOf(x) ? "gh" : R && st.T.has(x) ? "nw" : "") + (lit && lit.has(x) ? " fo" : ""),
+  portrait(st.key + ":" + st.ver + ":" + (focus || ""), limbScene(st).L, standingWithGhosts(st), x => (x === st.id ? "" : ghostOf(x) ? "gh" : R && st.T.has(x) ? "nw" : "") + (lit && (x === st.id || lit.has(x)) ? " fo" : ""),
     x => ghostOf(x) ? label(ghostOf(x)).title + ": where this branch grew before" : label(x).title,
     R ? (rest ? `${view.name} since ${R.ref}: what stood then is drawn as bark, and ${up} of ${plural(size, "change")} ${size === 1 ? "is" : "are"} placed.` : size ? `${view.name}, with all ${plural(size, "change")} since ${R.ref} placed.` : `${view.name}, the same as at ${R.ref}.`)
       : rest ? `${view.name} so far: ${up} of ${brs(size)} grown.` : `${view.name}, whole: ${brs(size)}.`, "", marksOf(st, x => x, new Map()), stale(st));
