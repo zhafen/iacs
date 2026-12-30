@@ -402,3 +402,11 @@ def test_the_tree_builder_scores_nothing_and_keeps_the_players_changes():
         assert said in page
     for key in ("tree-builder.v1", "review-builder.v1", "tree-games.settings.v1", "shuffle", "hideNames", "mathHints", "trunkDown"):
         assert key in page
+
+
+def test_a_wide_window_keeps_the_drawing_and_the_pile_in_a_column_of_their_own():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    side = page[page.index('<div class="side" id="side">'):page.index('<script type="application/json" id="data">')]
+    assert side.index('id="dock"') < side.index('id="pile"')  # the drawing stands above the pile
+    assert page.index('<main id="scene"') < page.index('id="side"')  # and in the page the rows still come first
+    assert re.search(r"@media \(min-width: 980px\) \{[^@]*\.side \{[^}]*position: sticky", page)
