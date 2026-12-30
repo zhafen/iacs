@@ -351,23 +351,23 @@ iacs_def_iacs_component:
 
 iacs_def_impact:
     - same_as: iacs_component.impact
-    - how: How is an entity's benefit quantified?
+    - how: How is an entity's benefit recorded by an author?
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_impact_budget:
     - same_as: iacs_component.impact_budget
-    - how: How does an author state what each kind of impact is worth, so kinds compare?
+    - how: How is the worth of each kind of impact recorded by an author?
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_cost:
     - same_as: iacs_component.cost
-    - how: How is what an entity takes to build quantified?
+    - how: How is an entity's expense to build recorded by an author?
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_cost_budget:
     - same_as: iacs_component.cost_budget
-    - how: How does an author state what each kind of cost is worth, so kinds compare?
+    - how: How is the worth of each kind of cost recorded by an author?
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_entity_depth:
     - same_as: iacs_component.entity_depth
-    - how: How deep is an entity in the hierarchy?
+    - how: How is an entity's depth in the hierarchy recorded once computed?
     - how_parent: iacs_derived_scores_schema
 iacs_def_normalized_cost_total:
     - same_as: iacs_component.normalized_cost_total
@@ -375,16 +375,16 @@ iacs_def_normalized_cost_total:
     - how_parent: iacs_derived_scores_schema
 iacs_def_priority_product:
     - same_as: iacs_component.priority_product
-    - how: How important is an entity, given the entity's ancestors?
+    - how: How is an entity's importance, ancestors included, recorded once computed?
     - how_parent: iacs_derived_scores_schema
 iacs_def_resolved_impact_cost:
     - same_as: iacs_component.resolved_impact_cost
-    - how: How do an entity's impact and cost compare?
+    - how: How is an entity's benefit against expense recorded once computed?
     - how_parent: iacs_derived_scores_schema
 
 iacs_def_mission:
     - same_as: iacs_component.mission
-    - how: How is the official requirement tree's root marked?
+    - how: How is the official requirement tree's root recorded?
     - how_parent: iacs_planning_schema
 iacs_def_task:
     - same_as: iacs_component.task
@@ -392,15 +392,15 @@ iacs_def_task:
     - how_parent: iacs_work_items_schema
 iacs_def_work_state:
     - same_as: iacs_component.work_state
-    - how: How far along is an entity's implementation?
+    - how: How is an entity's progress toward being built recorded?
     - how_parent: iacs_work_items_schema
 iacs_def_acceptance_criteria:
     - same_as: iacs_component.acceptance_criteria
-    - how: How is a piece of work known to be done?
+    - how: How is the test for a piece of work being done recorded?
     - how_parent: iacs_work_items_schema
 iacs_def_long_description:
     - same_as: iacs_component.long_description
-    - how: How is extra detail kept when the description stays short?
+    - how: How is detail beyond the short description recorded?
     - how_parent: iacs_planning_schema
 iacs_def_todo:
     - same_as: iacs_component.todo
