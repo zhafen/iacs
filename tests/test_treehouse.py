@@ -315,6 +315,24 @@ def test_both_writes_two_pages_that_link_to_each_other(repo, tmp_path):
     assert data["nodes"]["option"]["d"] == "Ends a </script> early & <b>bold</b>."
 
 
+def test_nothing_in_the_data_can_end_or_hide_the_end_of_the_script_element(repo, tmp_path):
+    # "<!--" and then "<script" inside a script element make the parser pass over the next "</script>".
+    text = "Opens <!-- and <script> and </script> and never closes."
+    how = _tree_how()
+    how["nodes"]["core"]["description"] = how["nodes"]["option"]["description"] = text
+    how_path, out = tmp_path / "how.json", tmp_path / "pages"
+    how_path.write_text(json.dumps(how))
+    treehouse.main(["--both", str(out), str(how_path), str(repo)])
+    for name in treehouse.PAGES:
+        page = (out / name).read_text()
+        start = page.index('<script type="application/json" id="data">') + len('<script type="application/json" id="data">')
+        block = page[start:page.index("\n", start)]  # the data is one line of the page
+        assert block.endswith("</script>") and text not in block
+        block = block[:-len("</script>")]
+        assert "<!--" not in block and "</" not in block
+        assert text in json.dumps(json.loads(block), ensure_ascii=False)  # and what was put in comes out whole
+
+
 def test_a_page_written_alone_has_no_link_to_a_neighbour(repo, tmp_path):
     how_path, out = tmp_path / "how.json", tmp_path / "alone.html"
     how_path.write_text(json.dumps(_how()))

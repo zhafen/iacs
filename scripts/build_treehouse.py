@@ -349,8 +349,9 @@ def embed(template: Path, data: dict, out: Path, linked: bool = False) -> None:
     - how: How does a template become a page that holds the data?
     - how_parent: scripts.build_treehouse.main
     """
-    # "</" never occurs in the embedded JSON, so nothing in the data can end the script element.
-    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    # Neither "</" nor "<!--" occurs in the embedded JSON, so nothing in the data can end the script
+    # element, or open a comment in which the parser would pass over the real end.
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\u0021--")
     page = template.read_text()
     if linked:
         head, mark, tail = page.partition("<!--OTHER ")
