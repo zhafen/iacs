@@ -284,7 +284,7 @@ def tree_node(node: dict, parents: list[str], files: dict[str, int], bases: dict
 
     Components
     ----------
-    - how: How is a node of the tree packed small enough for a page that holds thousands?
+    - how: How is each piece kept small enough for a page that holds thousands?
     - how_parent: scripts.build_treehouse.build_tree_data
     """
     kind, name = node.get("kind") or "concept", node.get("name") or ""
@@ -340,7 +340,7 @@ def build_tree_data(how: dict, repos: list[Path]) -> dict:
     return dict(repos=views, nodes=packed, files=list(files), bases=list(bases))
 
 
-def write_page(template: Path, data: dict, out: Path, linked: bool = False) -> None:
+def embed(template: Path, data: dict, out: Path, linked: bool = False) -> None:
     """Put the data into a template and write the page. ``linked`` turns on the template's link to
     the other game, which waits in a comment (``<!--OTHER ... -->``) for a page that has a neighbour.
 
@@ -381,13 +381,13 @@ def main(argv: list[str] | None = None) -> None:
     house = args.out / "index.html" if args.both else args.out
     if args.both:
         args.out.mkdir(parents=True, exist_ok=True)
-    write_page(TEMPLATE, data, house, linked=args.both)
+    embed(TEMPLATE, data, house, linked=args.both)
     by_repo = ", ".join(f"{v['name']} {sum(p['repo'] == v['name'] for p in data['pieces'])}" for v in data["repos"])
     print(f"wrote {house}: {len(data['pieces'])} blueprints ({by_repo}), {len(data['nodes'])} branches, "
           f"{house.stat().st_size // 1024} kB")
     if args.both:
         tree, out = build_tree_data(how, args.repos), args.out / "tree.html"
-        write_page(TREE_TEMPLATE, tree, out, linked=True)
+        embed(TREE_TEMPLATE, tree, out, linked=True)
         piles = "; ".join(f"{v['name']} " + " ".join(str(len(limb["pieces"])) for limb in v["limbs"]) for v in tree["repos"])
         print(f"wrote {out}: {len(tree['nodes'])} nodes, piles per big branch: {piles}, {out.stat().st_size // 1024} kB")
 

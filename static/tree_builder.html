@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tree builder</title>
+<meta name="claude:search" content="A small game for getting to know a codebase by its how graph. The mission and its big branches stand already; everything below a big branch lies in a sorted pile, from questions down to files, classes and functions. The player hangs each piece on the branch the code records as its parent, and a bare winter tree grows as the pieces go up. A wrong spot is told how far off it is, and first tries, later tries and shown answers are counted apart.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  color-scheme: light dark;
+  --sky-top: light-dark(#c9d6e2, #0d1622);
+  --sky-low: light-dark(#f1eee8, #1b222b);
+  --ink: light-dark(#2b2118, #efe6d6);
+  --soft: light-dark(#6a5846, #b9a98f);
+  --wood: light-dark(#7b5a41, #7a604c);
+  --wood-deep: light-dark(#54392a, #4a3829);
+  --wood-light: light-dark(#a98a6e, #96806c);
+  --bark: light-dark(#54392a, #a8917c);
+  --plank: light-dark(#fbf6ea, #2a241d);
+  --plank-edge: light-dark(#c9b08a, #5d4c3a);
+  --row: light-dark(rgb(255 252 244 / .78), rgb(42 36 29 / .8));
+  --snow: light-dark(#ffffff, #3a444f);
+  --go: light-dark(#7c3320, #f0b48f);
+  --go-ink: light-dark(#ffffff, #2a1209);
+  --warn: light-dark(#9a3412, #f0a37e);
+  --wait: light-dark(#3d5a80, #a9c4e6);
+  --first: light-dark(#b8442c, #d9644a);
+  --later: light-dark(#c98a1b, #e0a63c);
+  --shown: light-dark(#7c8fa3, #8fa2b6);
+  --focus: light-dark(#0b57d0, #9cc2ff);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: linear-gradient(var(--sky-top), var(--sky-low) 70vh) fixed, var(--sky-low); min-height: 100vh; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+header.top { padding: 18px 0 6px; }
+header.top h1 { font: 700 clamp(26px, 6vw, 38px)/1.1 var(--serif); margin: 0; letter-spacing: -.01em; }
+header.top h1 svg { vertical-align: -6px; margin-right: 6px; }
+header.top p { margin: 6px 0 0; color: var(--soft); max-width: 62ch; }
+.other a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-underline-offset: 3px; color: var(--ink); }
+.repos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.repos button { min-height: 44px; padding: 6px 16px; border-radius: 22px; border: 2px solid var(--plank-edge); background: var(--plank); font-weight: 600; }
+.repos button[aria-pressed=true] { background: var(--wood); border-color: var(--wood-deep); color: #fff7e8; }
+.repos small { font-weight: 400; opacity: .85; margin-left: 6px; }
+.tally { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--soft); }
+.tally b { color: var(--ink); font-size: 16px; }
+.tally i, .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+details.help { margin: 6px 0 0; font-size: 15px; }
+details.help summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--soft);
+  text-decoration: underline; text-underline-offset: 3px; }
+details.help ul { margin: 0 0 8px; padding-left: 20px; max-width: 70ch; }
+details.help li { margin: 4px 0; }
+.plain { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1.5px solid var(--plank-edge); background: var(--plank); }
+.plain:hover, .climb:hover { background: rgb(128 96 64 / .16); }
+.build, .climb { min-height: 44px; padding: 6px 14px; border-radius: 10px; font-weight: 650; }
+.build { background: var(--go); color: var(--go-ink); border: 2px solid transparent; }
+.climb { background: var(--plank); border: 2px solid var(--wood); }
+
+/* ---- signs, as in the treehouse builder ---- */
+.sign { position: relative; background: var(--plank); border: 2px solid var(--plank-edge); border-radius: 12px;
+  padding: 14px 16px 12px; box-shadow: 0 2px 0 var(--plank-edge), 0 8px 18px rgb(0 0 0 / .12); }
+.here { border-color: var(--wood); box-shadow: 0 3px 0 var(--wood), 0 10px 22px rgb(0 0 0 / .16); }
+.here::before, .here::after { content: ""; position: absolute; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--wood-deep); opacity: .7; }
+.here::before { left: 5px; } .here::after { right: 5px; }
+.kicker { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 3px; }
+.sign h2, .sign h3 { font-family: var(--serif); margin: 0; line-height: 1.22; text-wrap: balance; overflow-wrap: anywhere; }
+.sign h2 { font-size: clamp(21px, 4.6vw, 27px); }
+.sign h3 { font-size: 18.5px; }
+.ename { font: 12.5px/1.3 var(--mono); color: var(--soft); margin: 4px 0 0; overflow-wrap: anywhere; }
+.desc { margin: 8px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.acts .info { font-size: 13.5px; color: var(--soft); margin-right: auto; }
+.acts a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.done { border-color: var(--go); margin: 14px 0 0; }
+
+/* ---- the drawing of the tree as it stands ---- */
+.portrait { margin: 14px 0 0; border-radius: 14px; overflow: hidden; border: 2px solid var(--plank-edge);
+  background: linear-gradient(light-dark(#dbe5ee, #111b28), light-dark(#f7f4ee, #222b35)); }
+.portrait svg { display: block; width: 100%; height: auto; max-height: min(300px, 40vh); }
+.portrait .wood { fill: none; stroke: var(--bark); stroke-linecap: round; }
+.portrait .snow { fill: var(--snow); }
+.portrait .sun { fill: light-dark(#fff8e0, #cfd8e6); opacity: .7; }
+.portrait .budtip { fill: var(--bark); }
+.dot.f { background: var(--first); } .dot.l { background: var(--later); } .dot.s { background: var(--shown); }
+.portrait .new { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); transform-box: fill-box; transform-origin: center; }
+.portrait figcaption { font-size: 13.5px; color: var(--soft); padding: 6px 12px 8px; }
+figure { margin: 0; }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } }
+
+/* ---- the trunk: the mission and its big branches ---- */
+.limbs { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.limbs .desc { color: var(--soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.limbs li.bare { opacity: .8; }
+.meter { height: 8px; border-radius: 4px; background: rgb(128 96 64 / .22); margin: 10px 0 0; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--wood); border-radius: 4px; }
+
+/* ---- the tree being built, as nested rows ---- */
+.stage { margin: 12px 0 0; padding-bottom: 24px; }
+.back { margin: 0 0 10px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 6px; }
+.tools h3 { font: 700 19px/1.2 var(--serif); margin: 0 auto 0 0; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 12px; padding-left: 10px; border-left: 4px solid var(--wood); border-radius: 0 0 0 10px; }
+.tree ul ul { border-left-width: 3px; border-color: var(--wood-light); }
+.tree ul ul ul ul { border-left-width: 2px; }
+.tree li { margin: 5px 0 0; min-width: 0; }
+.line { display: flex; align-items: stretch; gap: 2px; min-width: 0; border-radius: 10px; background: var(--row); border: 1.5px solid var(--plank-edge); }
+.line.root { border-color: var(--wood); border-width: 2px; }
+.tw { flex: 0 0 40px; min-height: 44px; border: 0; background: none; border-radius: 9px 0 0 9px; font-size: 15px; color: var(--soft); }
+.tw:hover, .nd:hover { background: rgb(128 96 64 / .14); }
+.bud { flex: 0 0 40px; display: flex; align-items: center; justify-content: center; }
+.bud i, .pc .cue { width: 9px; height: 12px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: var(--wood-light); display: block; }
+.line.f .bud i { background: var(--first); } .line.l .bud i { background: var(--later); } .line.s .bud i { background: var(--shown); }
+.nd { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; border: 0; background: none; padding: 6px 8px 6px 2px; border-radius: 0 9px 9px 0; display: block; }
+.t { display: block; font-weight: 600; line-height: 1.28; overflow-wrap: anywhere; }
+.t.code { font: 600 14.5px/1.3 var(--mono); }
+.m { display: block; font: 12px/1.35 var(--mono); color: var(--soft); overflow-wrap: anywhere; margin-top: 1px; }
+.lack { flex: 0 0 auto; align-self: center; font-size: 12.5px; white-space: nowrap; padding: 2px 8px; margin-right: 6px; border-radius: 10px;
+  background: rgb(128 96 64 / .18); color: var(--ink); }
+.lack.ok { background: none; color: var(--soft); }
+.holding .nd { cursor: copy; }
+.holding .line { border-style: dashed; border-color: var(--go); }
+.holding .line.tried { border-color: var(--plank-edge); opacity: .7; }
+.line.wrong { animation: shake .4s; }
+.line.new { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); transform-origin: 0 50%; }
+@keyframes shake { 20% { transform: translateX(-6px) rotate(-.4deg); } 50% { transform: translateX(5px) rotate(.3deg); } 80% { transform: translateX(-3px); } }
+.more { margin: 4px 0 2px 42px; font-size: 14.5px; padding: 8px 10px; border-left: 3px solid var(--plank-edge); overflow-wrap: anywhere; }
+.more p { margin: 0 0 4px; }
+.more a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+
+/* ---- the pile ---- */
+.pile { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; max-height: 88vh;
+  background: var(--plank); border-top: 3px solid var(--wood-deep); box-shadow: 0 -6px 18px rgb(0 0 0 / .25); }
+.pile[hidden] { display: none; }
+.phead { padding: 8px 14px 8px; flex: 0 0 auto; }
+.say { margin: 0; font-size: 15px; min-height: 22px; }
+.say.miss { color: var(--warn); } .say.hit { color: var(--go); font-weight: 600; } .say.wait { color: var(--wait); }
+.held { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--go); background: var(--row); max-height: 34vh; overflow: auto; }
+.held .kicker { margin: 0; }
+.held h3 { font: 700 17px/1.25 var(--serif); margin: 2px 0 0; overflow-wrap: anywhere; }
+.held h3.code { font: 700 15px/1.3 var(--mono); }
+.held .desc { margin: 4px 0 0; font-size: 14.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.held .acts { margin-top: 4px; }
+.sheetbtn { width: 100%; margin: 8px 0 0; min-height: 44px; border-radius: 10px; border: 2px solid var(--wood); background: var(--wood); color: #fff7e8; font-weight: 650; }
+.pbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 14px 12px; overscroll-behavior: contain; }
+.pile:not(.open) .pbody { display: none; }
+.ptools { position: sticky; top: 0; z-index: 1; background: var(--plank); padding: 4px 0 6px; }
+.ptools input[type=search] { width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--plank-edge);
+  background: light-dark(#fff, #1c1813); }
+.ptools label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14.5px; }
+.ptools input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--wood); flex: 0 0 auto; }
+.grp { margin: 0 0 6px; }
+.grp h3 { margin: 0; font: inherit; }
+.grp h3 button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; text-align: left; border: 0; border-bottom: 2px solid var(--wood-light);
+  background: none; font-weight: 700; padding: 4px 2px; }
+.grp h3 small { margin-left: auto; font-weight: 500; color: var(--soft); }
+.grp ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.pc { width: 100%; min-height: 44px; text-align: left; display: flex; gap: 8px; align-items: flex-start; padding: 6px 10px; border-radius: 9px;
+  border: 1.5px solid var(--plank-edge); background: var(--row); }
+.pc:hover { background: rgb(128 96 64 / .14); }
+.pc[aria-pressed=true] { border: 2px solid var(--go); box-shadow: 0 3px 8px rgb(0 0 0 / .2); }
+.pc .cue { flex: 0 0 9px; margin-top: 5px; visibility: hidden; }
+.pc.rdy .cue { visibility: visible; background: var(--go); }
+.pc > span:last-child { min-width: 0; flex: 1; }
+.pc .d { display: block; font-size: 13px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp .morebtn { margin: 6px 0 0; width: 100%; }
+.none { color: var(--soft); font-style: italic; margin: 8px 0; }
+
+@media (min-width: 700px) {
+  .wrap { padding: 0 24px; }
+  .tree ul { margin-left: 18px; padding-left: 14px; }
+  .phead, .pbody { padding-left: 24px; padding-right: 24px; }
+}
+@media (min-width: 980px) {
+  .stage.split { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+  .pile { position: sticky; top: 8px; left: auto; right: auto; bottom: auto; max-height: calc(100vh - 16px); border: 2px solid var(--wood); border-radius: 14px;
+    box-shadow: 0 8px 18px rgb(0 0 0 / .14); z-index: 1; }
+  .phead, .pbody { padding-left: 14px; padding-right: 14px; }
+  .pile .pbody { display: block !important; }
+  .sheetbtn { display: none; }
+  .held { max-height: 40vh; }
+  .held .desc { display: block; }
+  body { padding-bottom: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="var(--bark)" stroke-linecap="round"><path d="M17 33V15" stroke-width="4.5"/><path d="M17 20C12 17 8 15 5 9M17 16C21 13 25 12 29 6M17 15C16 10 16 6 14 2" stroke-width="2.6"/><path d="M9 14C7 14 5 15 3 17M24 12C27 12 29 13 31 15M15 8C18 7 20 5 21 3M8 14C8 11 9 9 10 6" stroke-width="1.5"/></svg>Tree builder</h1>
+    <p>The mission and its big branches stand. Everything further out lies in a pile. Hang each piece on the branch it answers, and the tree takes shape.</p>
+    <!--OTHER <p class="other"><a href="index.html">The other game, the treehouse builder: place whole files on a finished tree ›</a></p> -->
+    <ul class="repos" id="repos" aria-label="Repository"></ul>
+    <p class="tally" id="tally"></p>
+    <details class="help">
+      <summary>How to play</summary>
+      <ul>
+        <li>Choose a big branch. Everything below it, from questions down to files, classes and functions, is in its pile, sorted by kind and then by letter, never in the order of the tree.</li>
+        <li>Pick a piece from the pile, then press the branch it hangs from: first the big branch itself, later the branches already hung. Most pieces ask a "How …?" question; the branch to hang one on is the question it helps to answer.</li>
+        <li>A wrong spot tells how far off it is, never the answer. After three misses, <b>Show me</b> hangs the piece for you, and counts as shown.</li>
+        <li>A piece whose own branch is still in the pile can't be hung yet, and trying is no miss. <b>Only pieces whose branch is on the tree</b> leaves those out; a count on each branch says how many pieces hang straight from it and are still missing.</li>
+        <li>The right spot is the parent recorded in the code. When your spot seems better than the recorded one, the code's record may be what needs fixing.</li>
+        <li>Progress stays in this browser. A piece whose question or parent changes comes back to the pile.</li>
+      </ul>
+    </details>
+  </header>
+  <div class="stage" id="stage">
+    <main id="scene" aria-label="The tree"></main>
+    <section class="pile" id="pile" aria-label="The pile" hidden>
+      <div class="phead" id="phead">
+        <p class="say" id="say" role="status" aria-live="polite"></p>
+        <div id="held"></div>
+        <button class="sheetbtn" id="sheetbtn" aria-expanded="false" aria-controls="pbody" data-sheet="1"></button>
+      </div>
+      <div class="pbody" id="pbody">
+        <div class="ptools">
+          <input type="search" id="filter" placeholder="Filter the pile by word" aria-label="Filter the pile by word" autocomplete="off">
+          <label><input type="checkbox" id="ready"><span id="readylabel"></span></label>
+        </div>
+        <div id="groups"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent), N = D.nodes;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? u : "";
+const pretty = s => String(s || "").replace(/_/g, " ");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const KEY = "tree-builder.v1", PAGE = 50, BIG = 30, CODE = { function: 1, class: 1, variable: 1, call: 1 };
+const HOW = { f: "hung first try", l: "hung after misses", s: "shown, not earned" };
+const GROUPS = [["ask", "Branches that ask a question"], ["note", "Branches without a question"], ["module", "Python files"],
+  ["file", "Other files and folders"], ["class", "Classes"], ["function", "Functions and methods"], ["variable", "Variables"]];
+const groupOf = n => n.k === "concept" ? (n.q ? "ask" : "note") : n.k === "call" ? "function" : GROUPS.some(g => g[0] === n.k) ? n.k : "note";
+
+// ---- saved progress: per big branch, one entry per piece and mark, so a piece whose question or parent changed comes back unhung ----
+let saved = { v: {}, repo: null, limb: {} }, memoryOnly = false;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (s && typeof s.v === "object" && s.v) saved = { v: s.v, repo: s.repo || null, limb: s.limb && typeof s.limb === "object" ? s.limb : {} }; }
+catch (e) { memoryOnly = true; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { memoryOnly = true; } }
+
+// ---- state of the sitting ----
+let view, states, st = null, held = null, detail = null, open = new Set(), fresh = null, wrongAt = null, asking = false;
+let sheet = false, filter = "", readyOnly = false, grpOpen = {}, grpShown = {}, message = { text: "", cls: "" };
+function say(text, cls) { message = { text, cls: cls || "" }; }
+
+// What is known of one big branch: its pieces, each piece's recorded parents on this branch, and where the player hung what.
+function makeState(l) {
+  const stop = new Set(view.stop), S = new Set(l.pieces), key = view.name + "/" + l.id;
+  const kidsOf = x => stop.has(x) ? [] : N[x].c.filter(c => S.has(c) && c !== l.id);
+  const par = new Map(l.pieces.map(p => [p, []]));
+  for (const x of [l.id, ...l.pieces]) for (const c of kidsOf(x)) par.get(c).push(x);
+  const s = { id: l.id, key, pieces: l.pieces, S, par, kidsOf, at: new Map(), sorted: null };
+  const store = saved.v[key] || {}, want = new Map(), todo = [l.id];
+  for (const p of l.pieces) { const e = store[p + "#" + N[p].h];
+    if (e && HOW[e.w] && par.get(p).includes(e.a)) { if (!want.has(e.a)) want.set(e.a, []); want.get(e.a).push(p); } }
+  while (todo.length) { const x = todo.pop(); for (const p of want.get(x) || []) if (!s.at.has(p)) { s.at.set(p, x); todo.push(p); } }
+  return s;
+}
+const entry = p => { const store = saved.v[st.key] || (saved.v[st.key] = {}), k = p + "#" + N[p].h; return store[k] || (store[k] = { t: [] }); };
+const howOf = (s, p) => ((saved.v[s.key] || {})[p + "#" + N[p].h] || {}).w;
+const onTree = x => x === st.id || st.at.has(x);
+const hung = (s, x) => s.kidsOf(x).filter(c => s.at.get(c) === x);
+const isReady = p => st.par.get(p).some(onTree);
+const left = s => s.pieces.length - s.at.size;
+function counts(list) { const c = { f: 0, l: 0, s: 0 }; for (const s of list) for (const p of s.at.keys()) c[howOf(s, p)]++; return c; }
+function completeMap(s) {   // whether nothing is missing anywhere below a branch
+  const m = new Map(), f = x => { if (m.has(x)) return m.get(x); m.set(x, true); let ok = true;
+    for (const c of s.kidsOf(x)) if (!s.at.has(c) || !f(c)) ok = false; m.set(x, ok); return ok; };
+  f(s.id); for (const p of s.at.keys()) f(p); return m;
+}
+
+function pickRepo(name) {
+  view = D.repos.find(r => r.name === name) || D.repos[0]; saved.repo = view.name;
+  states = new Map(view.limbs.map(l => [l.id, makeState(l)]));
+  const l = saved.limb[view.name]; pickLimb(states.has(l) && states.get(l).pieces.length ? l : null);
+}
+function pickLimb(id) {
+  st = id ? states.get(id) : null; saved.limb[view.name] = id || null;
+  held = null; detail = null; fresh = null; wrongAt = null; asking = false; sheet = false; filter = ""; grpOpen = {}; grpShown = {};
+  $("filter").value = ""; open = new Set();
+  if (st) { readyOnly = st.pieces.length > BIG; openUnfinished();
+    say(left(st) ? "Pick a piece from the pile, then press the branch it hangs from." : ""); }
+}
+function openUnfinished() { const done = completeMap(st); open = new Set([st.id]);
+  for (const p of st.at.keys()) if (!done.get(p) && hung(st, p).length) open.add(p); }
+function openAll() { open = new Set([st.id, ...st.at.keys()]); }
+
+// ---- names and labels ----
+const fileOf = n => n.f == null ? "" : D.files[n.f];
+const urlOf = n => n.u ? safeUrl(D.bases[n.u[0]] + n.u[1]) : "";
+const KIND = { concept: "", module: "Python file", file: "stands for", class: "class in", function: "function in", variable: "variable in", call: "call in" };
+function label(id) {
+  const n = N[id], code = !!CODE[n.k], file = fileOf(n);
+  const title = n.q || (code ? n.n : n.k === "module" ? file || n.n : pretty(n.n));
+  const where = view.stop.includes(id) ? "another repository's mission, as one piece" : n.k === "concept" ? "" : n.k === "module" ? (n.q ? file : "Python file")
+    : `${KIND[n.k] || n.k} ${file || "the code"}`;
+  const name = n.q && n.k !== "module" ? n.n : "";
+  return { title, mono: !n.q && (code || n.k === "module"), meta: [name, where].filter(Boolean).join(" · "), where, name };
+}
+const titleHtml = (l, cls) => `<span class="t${l.mono ? " code" : ""}${cls || ""}">${esc(l.title)}</span>`;
+
+// ---- judging ----
+function ancestors(x) { const seen = new Set(), todo = [...(st.par.get(x) || [])];
+  while (todo.length) { const n = todo.pop(); if (!seen.has(n)) { seen.add(n); todo.push(...(st.par.get(n) || [])); } } return seen; }
+function judge(at, spots) {   // how far off a wrong spot is, as words that don't give the answer away
+  const mine = ancestors(at), rank = { under: 0, over: 1, twig: 2, far: 3 }; let best = "far";
+  for (const s of spots) {
+    const how = ancestors(s).has(at) ? "under" : mine.has(s) ? "over" : (st.par.get(s) || []).some(x => (st.par.get(at) || []).includes(x)) ? "twig" : "far";
+    if (rank[how] < rank[best]) best = how;
+  }
+  return best;
+}
+const VERDICT = {
+  under: at => at === st.id ? "Not straight on the big branch. The spot is further out, on something already hung." : "Right direction, not far enough. The spot is further out along this branch.",
+  over: () => "Too far out. The spot is back toward the trunk, on the way to this twig.",
+  twig: () => "Close. The spot is a neighbour of this twig, on the same branch.",
+  far: () => "Right big branch, wrong side of it. The spot is elsewhere among what is hung.",
+};
+function hang(p, at, how) {
+  const e = entry(p); e.a = at; e.w = how; st.at.set(p, at); open.add(at); held = null; fresh = p; detail = null;
+  if (!left(st)) { if (st.pieces.length <= 400) openAll(); sheet = false; }
+}
+function attach(at) {
+  const p = held; if (!p || st.at.has(p) || !onTree(at)) return;
+  const e = entry(p), spots = st.par.get(p), up = spots.filter(onTree);
+  if (spots.includes(at)) {
+    hang(p, at, e.t.length ? "l" : "f");
+    say((e.t.length ? `Hung, after ${plural(e.t.length, "miss", "misses")}.` : "Hung, first try.") + after(at), "hit");
+  } else if (!up.length) { wrongAt = at;
+    say("Can't be hung yet: the branch this piece hangs from is still in the pile. No miss counted.", "wait");
+  } else if (e.t.includes(at)) say("Tried there already, and no.", "miss");
+  else { e.t.push(at); wrongAt = at;
+    say(`Not here. ${VERDICT[judge(at, up)](at)}` + (e.t.length >= 3 ? " Three misses: “Show me” is there when wanted." : ""), "miss"); }
+  save(); render(fresh ? "nd:" + fresh : "nd:" + at);
+}
+const after = at => { const n = st.kidsOf(at).filter(c => !st.at.has(c)).length;
+  return !left(st) ? "" : n ? ` ${plural(n, "more piece")} to hang here.` : " Nothing more hangs straight from here."; };
+function showMe() {
+  const p = held; if (!p) return;
+  const at = st.par.get(p).find(onTree);
+  if (!at) { say("Nothing to show yet: the branch this piece hangs from is still in the pile. Hang that one first.", "wait"); render(); return; }
+  hang(p, at, "s"); for (const a of ancestors(p)) open.add(a);
+  say("Shown, not earned. Here is where the piece hangs.", "hit"); save(); render("nd:" + p); scrollToNode(p);
+}
+
+// ---- the drawing: a bare tree in winter, one stroke per piece on the tree, a bud at every tip, all in the colour of the wood ----
+function hashOf(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return (h % 1000) / 1000 - .5; }
+function portrait(root, kids, budOf, caption) {
+  const w = new Map(), segs = []; let x0 = 0, x1 = 0, top = 0;
+  const weigh = x => { let s = 1; for (const c of kids(x)) s += weigh(c); w.set(x, s); return s; }; weigh(root);
+  const grow = (x, ax, ay, ang, span, depth) => {
+    ang = Math.max(-1.75, Math.min(1.75, ang));
+    const len = (depth ? 48 * Math.pow(.87, depth) + 6 : 74) * (1 + .5 * hashOf(x + "l"));
+    const bx = ax + Math.sin(ang) * len, by = ay - Math.cos(ang) * len, bend = hashOf(x + "b") * len * .35;
+    const cx = (ax + bx) / 2 + Math.cos(ang) * bend, cy = (ay + by) / 2 + Math.sin(ang) * bend;
+    const ks = kids(x); segs.push([ax, ay, cx, cy, bx, by, w.get(x), ks.length ? "" : budOf(x), x, depth]);
+    x0 = Math.min(x0, bx); x1 = Math.max(x1, bx); top = Math.min(top, by);
+    const total = ks.reduce((s, c) => s + w.get(c), 0); let a = ang - span / 2;
+    for (const c of ks) { const share = span * w.get(c) / total;
+      grow(c, bx, by, a + share / 2 + .3 * hashOf(c), Math.min(2.1, Math.max(share * 1.2, .95)), depth + 1); a += share; }
+  };
+  grow(root, 0, 0, 0, 2.5, 0);
+  const W = 640, H = 250, k = Math.min((W - 40) / Math.max(1, x1 - x0), (H - 34) / Math.max(1, -top), 1.9), ox = W / 2 - (x0 + x1) / 2 * k, oy = H - 16;
+  const X = v => (ox + v * k).toFixed(1), Y = v => (oy + v * k).toFixed(1); let wood = "", buds = "";
+  segs.sort((a, b) => b[6] - a[6]);
+  for (const s of segs) {
+    wood += `<path d="M${X(s[0])} ${Y(s[1])}Q${X(s[2])} ${Y(s[3])} ${X(s[4])} ${Y(s[5])}" stroke-width="${(Math.max(s[9] ? s[9] > 1 ? .7 : 3 : 7, Math.min(16, .4 + 1.1 * Math.sqrt(s[6]))) * Math.min(1, Math.max(.45, k))).toFixed(1)}"${s[8] === fresh ? ' class="new"' : ""}/>`;
+    if (s[7]) buds += `<circle class="budtip${s[8] === fresh ? " new" : ""}" cx="${X(s[4])}" cy="${Y(s[5])}" r="${Math.max(1, Math.min(2.6, 2.2 * k)).toFixed(1)}"/>`;
+  }
+  return `<figure class="portrait"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(caption)}"><circle class="sun" cx="566" cy="46" r="22"/>` +
+    `<g class="wood">${wood}</g>${buds}<ellipse class="snow" cx="${W / 2}" cy="${H + 6}" rx="${W * .62}" ry="22"/></svg><figcaption>${esc(caption)}</figcaption></figure>`;
+}
+
+// ---- drawing the page ----
+function rowHtml(id, done, isRoot) {
+  const n = N[id], l = label(id), ks = hung(st, id), isOpen = open.has(id), lacks = st.kidsOf(id).length - ks.length, how = isRoot ? "" : howOf(st, id);
+  const tried = held && entry(held).t.includes(id);
+  let h = `<li data-node="${esc(id)}"><div class="line ${how || ""}${isRoot ? " root" : ""}${id === fresh ? " new" : ""}${id === wrongAt ? " wrong" : ""}${tried ? " tried" : ""}">` +
+    (ks.length ? `<button class="tw" data-toggle="${esc(id)}" data-fk="tw:${esc(id)}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span><span class="sr">${isOpen ? "Close" : "Open"} ${esc(l.title)}</span></button>`
+      : `<span class="bud" aria-hidden="true"><i></i></span>`) +
+    `<button class="nd" data-at="${esc(id)}" data-fk="nd:${esc(id)}">${held ? `<span class="sr">${tried ? "Tried, not here: " : "Hang here: "}</span>` : ""}${titleHtml(l)}` +
+    `<span class="m">${esc(isRoot ? "the big branch" + (l.name ? " · " + l.name : "") : l.meta)}${tried ? " · tried, not here" : ""}</span></button>` +
+    (lacks ? `<span class="lack" title="Pieces that hang straight from here and are still in the pile">${lacks} to hang</span>`
+      : ks.length && done.get(id) ? `<span class="lack ok" title="Nothing is missing below here">${countBelow(id)} · whole</span>` : "") + `</div>`;
+  if (detail === id) { const url = urlOf(n);
+    h += `<div class="more">` + (how ? `<p><span class="dot ${how}"></span>${esc(HOW[how])}</p>` : "") + (n.d ? `<p>${esc(n.d)}</p>` : "<p>No description recorded.</p>") +
+      (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") + `</div>`; }
+  if (ks.length && isOpen) h += `<ul>${ks.map(c => rowHtml(c, done, false)).join("")}</ul>`;
+  return h + `</li>`;
+}
+function countBelow(id) { let n = 0; const todo = [...hung(st, id)]; while (todo.length) { n++; todo.push(...hung(st, todo.pop())); } return n; }
+function signHead(id, kicker) { const n = N[id], l = label(id);
+  return `<p class="kicker">${esc(kicker)}</p><h2 tabindex="-1" data-fk="here">${esc(l.title)}</h2>` + (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.d ? `<p class="desc">${esc(n.d)}</p>` : ""); }
+
+function renderTrunk() {
+  const all = [...states.values()], total = all.reduce((s, x) => s + x.pieces.length, 0), up = all.reduce((s, x) => s + x.at.size, 0);
+  let h = `<section class="sign here">${signHead(view.root, "The trunk: what all of " + view.name + " is for")}</section>`;
+  const owner = new Map(all.map(s => [s.id, s]));   // which big branch a stroke of the drawing belongs to
+  h += portrait(view.root, x => { if (x === view.root) return view.limbs.map(l => l.id);
+      const s = owner.get(x), ks = hung(s, x); for (const c of ks) owner.set(c, s); return ks; },
+    x => states.has(x) ? "" : howOf(owner.get(x), x), `${view.name} as it stands: ${plural(view.limbs.length, "big branch", "big branches")}, ${up} of ${plural(total, "piece")} hung.`);
+  h += `<ol class="limbs">`;
+  for (const s of all) { const n = N[s.id], l = label(s.id), size = s.pieces.length, got = s.at.size;
+    h += `<li class="sign${size ? "" : " bare"}"><p class="kicker">${esc(size ? "Big branch" : "Big branch · " + (l.where || "nothing below"))}</p><h3>${esc(l.title)}</h3>` +
+      (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.d ? `<p class="desc">${esc(n.d)}</p>` : "") +
+      (size ? `<div class="meter" aria-hidden="true"><i style="width:${(100 * got / size).toFixed(1)}%"></i></div>` +
+          `<div class="acts"><span class="info">${got === size ? `Built: all ${plural(size, "piece")} hung` : `${got} of ${plural(size, "piece")} hung`}</span>` +
+          `<button class="${got === size ? "climb" : "build"}" data-limb="${esc(s.id)}" data-fk="limb:${esc(s.id)}">${got === size ? "Look at it" : got ? "Carry on" : "Build this branch"}<span class="sr">: ${esc(l.title)}</span></button></div>`
+        : `<div class="acts"><span class="info">Nothing hangs below: this one stands as it is.</span></div>`) + `</li>`; }
+  $("scene").innerHTML = h + `</ol>`;
+}
+function renderLimb() {
+  const size = st.pieces.length, c = counts([st]), done = completeMap(st), rest = left(st);
+  let h = `<p class="back"><button class="climb" data-limb="" data-fk="back">‹ Back to the trunk of ${esc(view.name)}</button></p>`;
+  h += `<section class="sign here">${signHead(st.id, "Big branch of " + view.name)}<div class="acts"><span class="info">${size - rest} of ${plural(size, "piece")} hung</span>` +
+    (size - rest ? asking ? `<span>Take down all ${plural(size - rest, "piece")} of this branch?</span><button class="plain" data-reset="yes" data-fk="reset">Yes, take them down</button><button class="plain" data-reset="no">No, keep them</button>`
+      : `<button class="plain" data-reset="ask" data-fk="reset">Start this branch over</button>` : "") + `</div></section>`;
+  if (!rest) { const next = view.limbs.map(l => states.get(l.id)).find(s => left(s));
+    h += `<section class="sign done" role="status"><p class="kicker">Finished</p><h3 tabindex="-1" data-fk="done">This big branch is built.</h3>` +
+      `<p class="desc">All ${plural(size, "piece")} hang where the code records them: ${c.f} first try, ${c.l} after misses, ${c.s} shown.</p><div class="acts">` +
+      (next ? `<button class="build" data-limb="${esc(next.id)}" data-fk="next">Next big branch: ${esc(label(next.id).title)}</button>` : `<span class="info">Every big branch of ${esc(view.name)} is built.</span>`) + `</div></section>`; }
+  h += portrait(st.id, x => hung(st, x), x => x === st.id ? "" : howOf(st, x), rest ? `This big branch so far: ${size - rest} of ${plural(size, "piece")} hung.` : `This big branch, whole: ${plural(size, "piece")}.`);
+  h += `<div class="tools"><h3>${rest ? "The branch so far" : "The finished branch"}</h3><button class="plain" data-open="all">Open all</button><button class="plain" data-open="none">Close all</button></div>`;
+  $("scene").innerHTML = h + `<ul class="tree${held ? " holding" : ""}">${rowHtml(st.id, done, true)}</ul>`;
+}
+function renderTop() {
+  $("repos").innerHTML = D.repos.length < 2 ? "" : D.repos.map(r => {
+    let total = 0, up = 0; for (const l of r.limbs) { total += l.pieces.length; if (r === view) up += states.get(l.id).at.size; }
+    return `<li><button data-repo="${esc(r.name)}" data-fk="repo:${esc(r.name)}" aria-pressed="${r === view}">${esc(r.name)}<small>${r === view ? up + "/" : ""}${total}</small></button></li>`; }).join("");
+  const all = [...states.values()], c = counts(all), total = all.reduce((s, x) => s + x.pieces.length, 0);
+  $("tally").innerHTML = `<span><b>${c.f + c.l + c.s}</b> of ${total} pieces hung in ${esc(view.name)}</span><span><i style="background:var(--first)"></i><b>${c.f}</b> first try</span>` +
+    `<span><i style="background:var(--later)"></i><b>${c.l}</b> after misses</span><span><i style="background:var(--shown)"></i><b>${c.s}</b> shown</span>` +
+    (memoryOnly ? `<span>Progress can't be saved in this browser.</span>` : "");
+}
+function sortedPile() {
+  if (!st.sorted) st.sorted = st.pieces.map(p => { const n = N[p], l = label(p);
+    return { id: p, g: groupOf(n), l, key: l.title.toLowerCase(), hay: [n.q, n.n, fileOf(n), n.d].join(" ").toLowerCase() }; })
+    .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.id < b.id ? -1 : 1);
+  return st.sorted;
+}
+function renderPile() {
+  const show = !!st && left(st) > 0; $("pile").hidden = !show; $("stage").classList.toggle("split", show);
+  if (!show) { document.body.style.paddingBottom = ""; return; }
+  const s = $("say"); s.className = "say " + message.cls; if (s.textContent !== message.text) s.textContent = message.text;
+  let h = "";
+  if (held) { const n = N[held], l = label(held), e = entry(held), url = urlOf(n);
+    h = `<div class="held"><p class="kicker">Holding${l.where ? " · " + esc(l.where) : ""}${e.t.length ? " · " + plural(e.t.length, "miss", "misses") : ""}</p>` +
+      `<h3${l.mono ? ' class="code"' : ""}>${esc(l.title)}</h3>` + (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.d ? `<p class="desc">${esc(n.d)}</p>` : "") +
+      `<div class="acts">` + (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") +
+      (e.t.length >= 3 ? `<button class="plain" data-show="1" data-fk="show">Show me</button>` : "") + `<button class="plain" data-drop="1" data-fk="drop">Put back</button></div></div>`; }
+  $("held").innerHTML = h;
+  const unhung = sortedPile().filter(x => !st.at.has(x.id)), ready = new Set(unhung.filter(x => isReady(x.id)).map(x => x.id));
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const seen = unhung.filter(x => (!readyOnly || ready.has(x.id)) && words.every(w => x.hay.includes(w)));
+  $("sheetbtn").textContent = sheet ? "Close the pile" : `Open the pile · ${plural(unhung.length, "piece")} left`;
+  $("sheetbtn").setAttribute("aria-expanded", sheet); $("pile").classList.toggle("open", sheet);
+  $("ready").checked = readyOnly; $("readylabel").textContent = `Only pieces whose branch is on the tree (${ready.size} of ${unhung.length})`;
+  let g = "";
+  for (const [key, name] of GROUPS) {
+    const mine = seen.filter(x => x.g === key); if (!mine.length) continue;
+    const isOpen = key in grpOpen ? grpOpen[key] : seen.length <= BIG || words.length > 0, n = Math.min(mine.length, grpShown[key] || PAGE);
+    g += `<section class="grp"><h3><button data-grp="${key}" data-fk="grp:${key}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span>${esc(name)}<small>${mine.length}</small></button></h3>`;
+    if (isOpen) { g += `<ul>`;
+      for (const x of mine.slice(0, n)) { const nd = N[x.id];
+        g += `<li><button class="pc${!readyOnly && ready.has(x.id) ? " rdy" : ""}" data-pc="${esc(x.id)}" data-fk="pc:${esc(x.id)}" aria-pressed="${x.id === held}"><span class="cue" aria-hidden="true"></span><span>` +
+          `${titleHtml(x.l)}<span class="m">${esc(x.l.meta)}</span>${!nd.q && nd.d ? `<span class="d">${esc(nd.d)}</span>` : ""}` +
+          (!readyOnly && ready.has(x.id) ? `<span class="sr">, can be hung now</span>` : "") + `</span></button></li>`; }
+      g += `</ul>` + (n < mine.length ? `<button class="plain morebtn" data-more="${key}" data-fk="more:${key}">Show ${Math.min(PAGE, mine.length - n)} more of the ${mine.length - n} left</button>` : ""); }
+    g += `</section>`;
+  }
+  $("groups").innerHTML = g || `<p class="none">${words.length ? "No piece in the pile matches." : "No piece can be hung right now."}</p>`;
+}
+function render(focus) {
+  const a = document.activeElement, active = a && a.dataset ? a.dataset.fk : null;
+  renderTop(); if (st) renderLimb(); else renderTrunk(); renderPile();
+  const want = focus || active, el = want && document.querySelector(`[data-fk="${CSS.escape(want)}"]`);
+  if (el && !el.disabled) el.focus({ preventScroll: !["here", "done"].includes(focus) });
+  fresh = null; wrongAt = null;
+}
+function scrollToNode(id) {
+  const el = document.querySelector(`[data-node="${CSS.escape(id)}"] > .line`);
+  if (el) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function toTop() { const top = $("scene").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 8); }
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.repo) { pickRepo(d.repo); save(); render(); }
+  else if ("limb" in d) { pickLimb(d.limb || null); save(); render("here"); toTop(); }
+  else if (d.pc) { held = held === d.pc ? null : d.pc; detail = null; if (held) sheet = false;
+    say(held ? (entry(held).t.length ? "" : "Now press the branch on the tree this piece hangs from.") : ""); render(held ? "drop" : "pc:" + d.pc); }
+  else if (d.at) { if (held) attach(d.at); else { detail = detail === d.at ? null : d.at; render(); } }
+  else if (d.toggle) { if (open.has(d.toggle)) open.delete(d.toggle); else open.add(d.toggle); render(); }
+  else if (d.open) { if (d.open === "all") openAll(); else open = new Set([st.id]); render(); }
+  else if (d.show) showMe();
+  else if (d.drop) { const p = held; held = null; say(""); render("pc:" + p); }
+  else if (d.sheet) { sheet = !sheet; render(); if (sheet) $("pbody").scrollTop = 0; }
+  else if (d.grp) { grpOpen[d.grp] = b.getAttribute("aria-expanded") !== "true"; render(); }
+  else if (d.more) { grpShown[d.more] = (grpShown[d.more] || PAGE) + PAGE; render(); }
+  else if (d.reset) {
+    if (d.reset === "yes") { delete saved.v[st.key]; const l = view.limbs.find(x => x.id === st.id); states.set(st.id, makeState(l)); asking = false; pickLimb(st.id); save(); }
+    else asking = d.reset === "ask";
+    render("reset");
+  }
+});
+$("filter").addEventListener("input", ev => { filter = ev.target.value; grpShown = {}; renderPile(); });
+$("ready").addEventListener("change", ev => { readyOnly = ev.target.checked; grpShown = {}; renderPile(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && sheet) { sheet = false; render(); $("sheetbtn").focus(); } });
+// Keep the last rows clear of the pile, which stays at the bottom of a narrow window.
+if (window.ResizeObserver) new ResizeObserver(() => { const p = $("pile"), fixed = !p.hidden && getComputedStyle(p).position === "fixed";
+  document.body.style.paddingBottom = fixed ? $("phead").offsetHeight + 16 + "px" : "";
+  document.documentElement.style.scrollPaddingBottom = fixed ? $("phead").offsetHeight + 12 + "px" : ""; }).observe($("phead"));
+
+if (D.repos.length) { pickRepo(saved.repo); render(); }
+else $("scene").innerHTML = `<p class="desc">No tree: none of the repositories has a mission in the how tree.</p>`;
+</script>
+</body>
+</html>
