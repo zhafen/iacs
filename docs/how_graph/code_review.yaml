@@ -1,0 +1,205 @@
+file_info:
+    - description: >
+          The part of iacs's how graph about reviewing changes, whoever or
+          whatever wrote them. It holds for every project that uses iacs,
+          not only for iacs's own code. An entity marked "Candidate" is an
+          idea nobody has accepted or built; its reasons for and against
+          are ((pro)) and ((con)). Studies are cited from search extracts,
+          not from reading the full papers (2026-12-30).
+    - file_info
+
+iacs_code_review:
+    - description: >
+          Read for a reason, or don't read. Machines check first, a person
+          reads the few changes where a person's judgement matters, in
+          short sittings, and the reading is active enough to stay awake
+          for. Agents now write more than anyone can read, so reading
+          everything is not an option.
+    - how: How is code reviewed effectively nowadays?
+    - how_parent: iacs_quality
+
+# ---------------------------------------------------------------------------
+# Whether to review at all
+# ---------------------------------------------------------------------------
+
+iacs_review_worth:
+    - description: >
+          Not every change needs a review. Name what a review would
+          achieve before starting; when nothing can be named, skip the
+          review without guilt. "Changes are supposed to be reviewed" is
+          not something a review achieves.
+    - how: How is the trap of reading changes out of obligation, rather than for a reason, avoided?
+    - how_parent: iacs_code_review
+
+iacs_review_purposes:
+    - description: >
+          A review can catch a costly mistake, settle whether the change
+          is what was wanted, or leave a person able to work on the code
+          later. Each calls for a different kind of reading, and one of
+          them is enough. Finding defects is the reason most often given,
+          but at Microsoft reviews turned up fewer than expected, and gave
+          more in shared knowledge and better alternatives (Bacchelli and
+          Bird, 2013).
+    - how: How is a reason for reading a change put into words?
+    - how_parent: iacs_review_worth
+
+iacs_review_skips:
+    - description: >
+          Ask what happens if the change is wrong. When the mistake would
+          show up by being used, is easy to undo and harms nobody, use is
+          the better check: throwaway scripts, generated data, wording,
+          pages only the author sees. Changes that lose data, spend money,
+          open access or are built on by much else are not in this group.
+    - how: How is a change that nobody needs to read recognized?
+    - how_parent: iacs_review_worth
+
+iacs_review_stopping:
+    - description: >
+          Stop when the named reason is met, not when every line has been
+          seen. Eyes glazing over is a signal too: either the reason was
+          missing or the sitting was too long, and reading on adds an
+          approval without adding a check.
+    - how: How is the moment when further reading adds nothing noticed?
+    - how_parent: iacs_review_worth
+
+# ---------------------------------------------------------------------------
+# What a person reads, and in what order
+# ---------------------------------------------------------------------------
+
+iacs_review_triage:
+    - description: Machines first, then the riskiest changes, a few at a time.
+    - how: How is a person's limited reading time spent where the time counts?
+    - how_parent: iacs_code_review
+
+iacs_review_machine_pass:
+    - description: >
+          Tests, linters and an AI reviewer that did not write the change
+          go first, and the person starts from what is left. An AI
+          reviewer is a filter and not a verdict: in one study of 10,191
+          pull requests about 36% of CodeRabbit's comments were accepted
+          (https://arxiv.org/html/2607.03316v2). In iacs the machine
+          checks are the ones under iacs_automated_gates.
+    - how: How are mistakes that need no human judgement caught beforehand?
+    - how_parent: iacs_review_triage
+
+iacs_review_order:
+    - description: >
+          Riskiest first, never alphabetical. In an experiment one of two
+          planted bugs had 64% lower odds of being found when its file
+          came last (https://arxiv.org/pdf/2208.04259). How to measure risk
+          is still open; what a change can break and how much depends on
+          the changed code are the obvious starting points.
+    - how: How is the first change to look at chosen?
+    - how_parent: iacs_review_triage
+
+iacs_review_batches:
+    - description: >
+          A few hundred lines at most, about one question of the how
+          graph, for under an hour. In SmartBear's study at Cisco far
+          fewer defects per line were found beyond 200 to 400 lines
+          (https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/).
+          iacs_pr_size_hook warns when a branch outgrows a sitting.
+    - how: How much is read in one sitting?
+    - how_parent: iacs_review_triage
+
+# ---------------------------------------------------------------------------
+# Attention: the gamified ideas, all candidates
+# ---------------------------------------------------------------------------
+
+iacs_review_attention:
+    - description: >
+          Open. Reviewers of agent code approve more and comment less as
+          time goes on (https://arxiv.org/html/2606.22721v1), so attention
+          can't be assumed. The candidates below make reading into
+          something a person does instead of something a person sits through.
+    - how: How do a reader's eyes keep from glazing over?
+    - how_parent: iacs_code_review
+
+iacs_review_guess_first:
+    - description: >
+          Candidate. Show the how question, let the reader guess what
+          changed, then show the difference.
+    - pro: Beginners who predicted what code does before being told learned more (Tucker 2024).
+    - con: Tested on people learning to program, not on reviewers.
+    - solution of: iacs_review_attention
+    - how_parent: iacs_review_attention
+
+iacs_review_planted_faults:
+    - description: >
+          Candidate. Some changes shown carry a deliberate fault, only in
+          the review tool's copy, never in the repository, and always
+          revealed afterwards.
+    - pro: Gives something to find, and the catch rate shows whether attention held.
+    - con: >
+          The evidence is an analogy with airport X-ray screening
+          (https://pmc.ncbi.nlm.nih.gov/articles/PMC3848386), not code review.
+    - con: Each fault needs proof of being one, such as a test that fails.
+    - solution of: iacs_review_attention
+    - how_parent: iacs_review_attention
+
+iacs_review_earned_check:
+    - description: >
+          Candidate. A change counts as viewed once a question about the
+          change is answered, not when a box is ticked.
+    - pro: Makes approving without reading harder.
+    - con: Slower, and one more obligation if applied to changes not worth a review.
+    - solution of: iacs_review_attention
+    - how_parent: iacs_review_attention
+
+iacs_review_points:
+    - description: Candidate. Reward reviewing with points, badges, streaks or rankings.
+    - pro: Gets people to review more.
+    - con: >
+          No gain in review quality in a study of 183 students (reported in
+          https://arxiv.org/pdf/2411.11401).
+    - con: Rewards the amount of review, which feeds the obligation trap.
+    - solution of: iacs_review_attention
+    - how_parent: iacs_review_attention
+
+iacs_review_prior_games:
+    - description: >
+          Existing tools to borrow from: https://github.com/dkamm/pr-quiz (a
+          quiz to pass before merging),
+          https://github.com/tidewave-ai/pr-quiz (pick the better of two
+          versions), https://github.com/jaxsonoles/reviewgod (judge real past
+          changes) and https://github.com/Yashvardhan0505/spot-the-bug (find
+          the faulty line, proven by a test).
+    - how: How have others turned reading code into play?
+    - how_parent: iacs_review_attention
+
+# ---------------------------------------------------------------------------
+# Understanding, and what the difference doesn't show
+# ---------------------------------------------------------------------------
+
+iacs_review_understanding:
+    - description: >
+          Start from the purpose and work down to lines. A list of changed
+          files hides the purpose; the places a change touches in the how
+          graph show it.
+    - how: How does a reader grasp what a change means, beyond the lines that differ?
+    - how_parent: iacs_code_review
+
+iacs_review_change_map:
+    - description: >
+          The Changes tabs of emc2p's Commons page: the how graph with
+          added, removed and changed answers marked, each with its own
+          lines and a "Viewed" check that clears when the code changes again.
+    - how: How are changes seen by purpose instead of by file?
+    - how_parent: iacs_review_understanding
+
+iacs_review_lit_tower:
+    - description: >
+          Candidate. The infrastructure tower lights up where a person
+          understands the code, and dims when that code changes. None of
+          the existing tools found does this.
+    - how: How does a person see which parts of a codebase are still familiar?
+    - how_parent: iacs_review_understanding
+
+iacs_review_omissions:
+    - description: >
+          Search the whole repository for the old name or pattern; a
+          difference shows only what changed. Still done by hand: a check
+          that does the search is a todo on
+          catch_incomplete_refactors_before_pr in iacs/iacs_manifest/iacs.yaml.
+    - how: How is a spot that should have changed, but didn't, found?
+    - how_parent: iacs_code_review
