@@ -1,5 +1,11 @@
 """What the treehouse builder's page (static/treehouse.html) promises without a browser: its colours
-and its wording. How the page plays is checked by hand in a browser."""
+and its wording. How the page plays is checked by hand in a browser.
+
+Components
+----------
+- how: How are the palette and the wording of the house-placing page checked without a browser?
+- how_parent: tests.test_treehouse
+"""
 
 import re
 from pathlib import Path
