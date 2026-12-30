@@ -40,6 +40,11 @@ iacs_function:
     - how: How does iacs deliver on the mission?
     - how_parent: iacs_mission
 
+iacs_design_core:
+    - description: A design as iacs handles one, from the facts written down to the views an architect reads.
+    - how: How does iacs hold, judge and show what an architect writes down?
+    - how_parent: iacs_function
+
 iacs_quality:
     - description: How iacs checks and maintains itself.
     - how: How is iacs kept reliable, correct and pleasant to use?
@@ -54,7 +59,7 @@ iacs_architecture_schema:
           iacs's component types on top of emc2p's generic requirement and
           solution types: scoring, planning and code structure.
     - how: How are the kinds of facts a design can hold defined?
-    - how_parent: iacs_function
+    - how_parent: iacs_design_core
 
 iacs_scoring_schema:
     - description: Impact and cost, their budgets, and the scores derived from them.
@@ -91,12 +96,12 @@ iacs_registry:
           An emc2p registry, loaded through iacs's own Registrar so iacs's
           derived scores are computed on every load.
     - how: How is a design's data kept, loaded and looked up once written?
-    - how_parent: iacs_function
+    - how_parent: iacs_design_core
 
 iacs_design_evaluation:
     - description: Scoring candidate solutions and auditing a design for gaps.
     - how: How is a design judged, both on merit and on completeness?
-    - how_parent: iacs_function
+    - how_parent: iacs_design_core
 
 iacs_scoring:
     - description: >
@@ -113,7 +118,7 @@ iacs_audits:
 iacs_views:
     - description: Requirement trees, solution reports and code diagrams.
     - how: How do architects see a design?
-    - how_parent: iacs_function
+    - how_parent: iacs_design_core
 
 iacs_viewer_templates:
     - description: The D3 tree viewer and its page templates.
