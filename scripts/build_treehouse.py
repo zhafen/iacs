@@ -4,12 +4,18 @@ every Python file is a blueprint drawn from the outline of its own text, and the
 each file is for by building its house on the right branch.
 
     uv run python scripts/build_treehouse.py OUT.html HOW.json REPO_DIR [REPO_DIR ...] [--changed BASE]
+    uv run python scripts/build_treehouse.py --both OUT_DIR HOW.json REPO_DIR [REPO_DIR ...]
 
 HOW.json is the joined how tree (story-simulator's scripts/build_how_graph.sh writes it). A REPO_DIR's
 name is the first part of each ``location`` in the tree (``iacs/iacs/registrar.py``). With
 ``--changed BASE`` only the files changed since the git ref BASE are handed out, and every other
 file's house stands on its branch already. The page is static/treehouse.html with the data put in;
 the game itself, the judging and the saved progress live there. Standard library only.
+
+With ``--both`` two pages are written into OUT_DIR, each with a link to the other: ``index.html``, the
+treehouse builder, and ``tree.html``, the tree builder (static/tree_builder.html), a second game on the
+same tree in which the player hangs every branch, twig and bud below a big branch back where each
+belongs.
 
 Components
 ----------
@@ -27,9 +33,12 @@ import sys
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "static" / "treehouse.html"
+TREE_TEMPLATE = TEMPLATE.with_name("tree_builder.html")
+PAGES = {"index.html": TEMPLATE, "tree.html": TREE_TEMPLATE}  # what --both writes; the templates link by these names
 SLICES = 48  # most slices in one silhouette
 CODE_KINDS = {"function", "class", "variable", "call"}
 MAX_TEXT = 420  # longest description put in the page, in characters; only a first paragraph is used
+BRANCH_TEXT, BUD_TEXT = 300, 160  # the same for the tree builder, whose page holds every node: a branch, a bud
 
 
 def silhouette(path: Path) -> tuple[int, list[int]]:
@@ -94,9 +103,9 @@ def find_pieces(nodes: dict, repos: list[Path], only: dict[str, set[str]] | None
     return pieces
 
 
-def _clip(text: str | None) -> str:
+def _clip(text: str | None, most: int = MAX_TEXT) -> str:
     text = " ".join((text or "").strip().split("\n\n")[0].split())  # the first paragraph says what the thing is
-    return text if len(text) <= MAX_TEXT else text[:MAX_TEXT].rsplit(" ", 1)[0] + " …"
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + " …"
 
 
 def _parents(nodes: dict) -> dict[str, list[str]]:
@@ -248,6 +257,109 @@ def build_data(how: dict, repos: list[Path], changed: str | None = None) -> dict
                 pieces=sorted(placeable, key=lambda p: p["file"]), changed=changed)
 
 
+def limb_pieces(nodes: dict, limb: str, stop: set[str]) -> list[str]:
+    """Ids of all that hangs below a big branch, at any depth, down to functions and variables.
+    A node in ``stop`` (the mission of another repository) is a piece, and nothing below such a
+    node is reached through that node.
+
+    Components
+    ----------
+    - how: How is everything below a big branch gathered into a pile?
+    - how_parent: scripts.build_treehouse.build_tree_data
+    """
+    found, todo = set(), [limb]
+    while todo:
+        node_id = todo.pop()
+        for child in () if node_id in stop else nodes[node_id].get("children", ()):
+            if child in nodes and child != limb and child not in found:
+                found.add(child)
+                todo.append(child)
+    return sorted(found)
+
+
+def tree_node(node: dict, parents: list[str], files: dict[str, int], bases: dict[str, int]) -> dict:
+    """One node as the tree builder's page holds it, under short keys and with empty fields left
+    out: n name, k kind, q question, d description, f index of the file, u link to the source as
+    index of its start and the rest, c children, h a mark that changes with the question or parents.
+
+    Components
+    ----------
+    - how: How is a node of the tree packed small enough for a page that holds thousands?
+    - how_parent: scripts.build_treehouse.build_tree_data
+    """
+    kind, name = node.get("kind") or "concept", node.get("name") or ""
+    file, _, symbol = (node.get("location") or "").partition("::")
+    if kind in CODE_KINDS and symbol.rpartition(".")[2] == name:
+        name = symbol  # Map.nearest says more than nearest
+    question = node.get("question") or ""
+    entry = dict(n=name, k=kind, c=list(node.get("children", ())),
+                 h=hashlib.sha1(json.dumps([question, sorted(parents)]).encode()).hexdigest()[:6])
+    if question:
+        entry["q"] = question
+    text = _clip(node.get("description"), BUD_TEXT if kind in CODE_KINDS else BRANCH_TEXT)
+    if text:
+        entry["d"] = text
+    if file:
+        entry["f"] = files.setdefault(file, len(files))
+    url = node.get("source_url") or ""
+    for mark in ("/blob/", "/tree/"):
+        start, found, rest = url.partition(mark)
+        if found and url.startswith("https://") and "/" in rest:
+            commit, _, rest = rest.partition("/")
+            entry["u"] = [bases.setdefault(f"{start}{mark}{commit}/", len(bases)), rest]
+            break
+    return entry
+
+
+def build_tree_data(how: dict, repos: list[Path]) -> dict:
+    """Everything the tree builder's page needs. For each repository in the tree: its mission, the
+    big branches (the mission's children) and each big branch's pile. For every node in reach: what
+    :func:`tree_node` keeps. A repository's own mission is expanded; another's is one piece.
+
+    Components
+    ----------
+    - how: How is the how tree made into piles of branches to hang back?
+    - how_parent: iacs_review_tree_builder
+    """
+    nodes, root = how["nodes"], how["root"]
+    missions = [c for c in nodes[root].get("children", ()) if c in nodes]
+    owner = {m: (nodes[m].get("path") or "").partition("/")[0] for m in missions}
+    views, used = [], set()
+    for repo in repos:
+        mine = next((m for m in missions if owner[m] == Path(repo).resolve().name), None)
+        if mine is None:
+            continue
+        stop = set(missions) - {mine}
+        limbs = [dict(id=c, pieces=limb_pieces(nodes, c, stop)) for c in nodes[mine].get("children", ()) if c in nodes]
+        used.update([mine], *([limb["id"], *limb["pieces"]] for limb in limbs))
+        views.append(dict(name=owner[mine], root=mine, stop=sorted(stop & used), limbs=limbs))
+    parents, files, bases = _parents(nodes), {}, {}
+    packed = {i: tree_node(nodes[i], parents.get(i, []), files, bases) for i in sorted(used)}
+    for entry in packed.values():
+        entry["c"] = [c for c in entry["c"] if c in packed]
+    return dict(repos=views, nodes=packed, files=list(files), bases=list(bases))
+
+
+def write_page(template: Path, data: dict, out: Path, linked: bool = False) -> None:
+    """Put the data into a template and write the page. ``linked`` turns on the template's link to
+    the other game, which waits in a comment (``<!--OTHER ... -->``) for a page that has a neighbour.
+
+    Components
+    ----------
+    - how: How does a template become a page that holds the data?
+    - how_parent: scripts.build_treehouse.main
+    """
+    # "</" never occurs in the embedded JSON, so nothing in the data can end the script element.
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    page = template.read_text()
+    if linked:
+        head, mark, tail = page.partition("<!--OTHER ")
+        link, end, tail = tail.partition(" -->")
+        page = head + link + tail if mark and end else page
+    out.write_text(page.replace("/*DATA*/", text))
+
+
+
 def main(argv: list[str] | None = None) -> None:
     """Read the how tree and the repositories, write the page.
 
@@ -257,18 +369,27 @@ def main(argv: list[str] | None = None) -> None:
     - how_parent: scripts.build_treehouse
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("out", type=Path, help="the HTML page to write")
+    parser.add_argument("out", type=Path, help="the HTML page to write; with --both, the directory for both pages")
     parser.add_argument("how", type=Path, help="the how tree, as JSON")
     parser.add_argument("repos", type=Path, nargs="+", help="repository directories, named as in the tree")
     parser.add_argument("--changed", metavar="BASE", help="hand out only files changed since this git ref")
+    parser.add_argument("--both", action="store_true",
+                        help=f"write the treehouse builder and the tree builder into the directory OUT, as {' and '.join(PAGES)}")
     args = parser.parse_args(argv)
-    data = build_data(json.loads(args.how.read_text()), args.repos, args.changed)
-    # "</" never occurs in the embedded JSON, so nothing in the data can end the script element.
-    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-    args.out.write_text(TEMPLATE.read_text().replace("/*DATA*/", text))
+    how = json.loads(args.how.read_text())
+    data = build_data(how, args.repos, args.changed)
+    house = args.out / "index.html" if args.both else args.out
+    if args.both:
+        args.out.mkdir(parents=True, exist_ok=True)
+    write_page(TEMPLATE, data, house, linked=args.both)
     by_repo = ", ".join(f"{v['name']} {sum(p['repo'] == v['name'] for p in data['pieces'])}" for v in data["repos"])
-    print(f"wrote {args.out}: {len(data['pieces'])} blueprints ({by_repo}), {len(data['nodes'])} branches, "
-          f"{args.out.stat().st_size // 1024} kB")
+    print(f"wrote {house}: {len(data['pieces'])} blueprints ({by_repo}), {len(data['nodes'])} branches, "
+          f"{house.stat().st_size // 1024} kB")
+    if args.both:
+        tree, out = build_tree_data(how, args.repos), args.out / "tree.html"
+        write_page(TREE_TEMPLATE, tree, out, linked=True)
+        piles = "; ".join(f"{v['name']} " + " ".join(str(len(limb["pieces"])) for limb in v["limbs"]) for v in tree["repos"])
+        print(f"wrote {out}: {len(tree['nodes'])} nodes, piles per big branch: {piles}, {out.stat().st_size // 1024} kB")
 
 
 if __name__ == "__main__":

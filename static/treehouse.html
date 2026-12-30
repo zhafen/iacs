@@ -62,6 +62,8 @@ details.help summary { cursor: pointer; min-height: 44px; display: inline-flex; 
   text-decoration: underline; text-underline-offset: 3px; }
 details.help ul { margin: 0 0 8px; padding-left: 20px; max-width: 68ch; }
 details.help li { margin: 4px 0; }
+.other { margin: 8px 0 0; }
+.other a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-underline-offset: 3px; }
 .plain { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1.5px solid var(--plank-edge); background: var(--plank); }
 
 nav.path { margin: 12px 0 0; }
@@ -184,6 +186,7 @@ nav.path [aria-current] { padding: 4px 8px; font-weight: 600; max-width: 240px; 
   <header class="top">
     <h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33V17" stroke="var(--wood)" stroke-width="5" stroke-linecap="round"/><ellipse cx="17" cy="12" rx="14" ry="10" fill="var(--leaf)"/><ellipse cx="11" cy="9" rx="7" ry="5" fill="var(--leaf-pale)"/><path d="M11 16l6-6 6 6v6H11z" fill="var(--wall)" stroke="var(--timber)"/><path d="M9.500 16.500l7.500-7.500 7.500 7.500" fill="none" stroke="var(--roof-first)" stroke-width="2.400" stroke-linecap="round"/></svg>Treehouse builder</h1>
     <p>Every file is a blueprint. Every branch asks a question. Build each file's house on the branch whose question the file answers.</p>
+    <!--OTHER <p class="other"><a href="tree.html">The other game, the tree builder: hang the branches themselves ›</a></p> -->
     <ul class="repos" id="repos" aria-label="Repository"></ul>
     <p class="tally" id="tally"></p>
     <details class="help">

@@ -1,8 +1,9 @@
-"""Tests for scripts/build_treehouse.py, on a small hand-made how tree and a temporary repository.
+"""Tests for scripts/build_treehouse.py, on a small hand-made how tree and a temporary repository:
+the treehouse builder's data first, then the tree builder's.
 
 Components
 ----------
-- how: How is the treehouse builder's page data checked?
+- how: How is the page data of the treehouse builder and the tree builder checked?
 - how_parent: iacs_view_tests
 """
 
@@ -189,3 +190,141 @@ def test_a_piece_gets_a_new_hash_when_its_file_changes(repo):
     before = _by_file(treehouse.build_data(_how(), [repo]))["demo/pkg/core.py"]["hash"]
     (repo / "pkg/core.py").write_text(FILES["pkg/core.py"] + "\n\ndef more():\n    return 1\n")
     assert _by_file(treehouse.build_data(_how(), [repo]))["demo/pkg/core.py"]["hash"] != before
+
+
+# ---- the tree builder: every node below a big branch is a piece to hang back ----
+
+def _tree_how():
+    """The tree above, with what the tree builder has to cope with: the other repository's mission
+    hanging inside this one, a candidate without a question, and a variable stand-in."""
+    how = _how()
+    nodes = how["nodes"]
+    nodes["checks"]["children"] += ["other_mission", "option"]
+    nodes["option"] = _node("demo_option", children=["const"])
+    nodes["option"]["question"] = None
+    nodes["const"] = _node("demo__LIMIT", "variable", location="pkg/core.py::LIMIT")
+    nodes["const"]["question"] = None
+    nodes["core_fn"]["source_url"] = "https://example.org/demo/blob/abc123/pkg/core.py#L4"
+    return how
+
+
+def _tree(how=None, repos=("demo",)):
+    return treehouse.build_tree_data(how or _tree_how(), [Path(r) for r in repos])
+
+
+def _limbs(data, repo="demo"):
+    return {limb["id"]: limb["pieces"] for limb in next(v for v in data["repos"] if v["name"] == repo)["limbs"]}
+
+
+def test_tree_starts_with_the_mission_and_its_big_branches():
+    view = _tree()["repos"][0]
+    assert (view["name"], view["root"]) == ("demo", "mission")
+    assert [limb["id"] for limb in view["limbs"]] == ["engine", "checks"]
+
+
+def test_pile_is_everything_below_the_big_branch_down_to_functions():
+    assert _limbs(_tree())["engine"] == sorted(["core", "core_fn", "core_group", "helpers", "shared", "run", "page"])
+
+
+def test_another_repositorys_mission_is_one_piece_and_not_expanded():
+    data = _tree()
+    assert _limbs(data)["checks"] == sorted(["test_core", "shared", "other_mission", "option", "const"])
+    assert "other_mod" not in data["nodes"] and data["nodes"]["other_mission"]["c"] == []
+    assert data["repos"][0]["stop"] == ["other_mission"]
+
+
+def test_a_repositorys_own_mission_is_expanded_in_its_own_game():
+    data = _tree(repos=("demo", "other"))
+    assert [v["name"] for v in data["repos"]] == ["demo", "other"]
+    assert _limbs(data, "other") == {"other_mod": []}
+    assert data["nodes"]["other_mission"]["c"] == ["other_mod"]  # and "stop" keeps demo's game from going below
+
+
+def test_a_repository_without_a_mission_gets_no_game():
+    assert _tree(repos=("nowhere",))["repos"] == []
+
+
+def test_a_node_with_several_parents_is_in_each_pile_and_a_child_of_each():
+    data = _tree()
+    assert "shared" in _limbs(data)["engine"] and "shared" in _limbs(data)["checks"]
+    assert "shared" in data["nodes"]["engine"]["c"] and "shared" in data["nodes"]["checks"]["c"]
+
+
+def test_tree_nodes_are_packed_under_short_keys():
+    data = _tree()
+    nodes, files = data["nodes"], data["files"]
+    assert nodes["engine"] == dict(n="demo_engine", k="concept", q="How is demo_engine done?", d="About demo_engine.",
+                                   c=["core", "shared", "run", "page"], h=nodes["engine"]["h"])
+    assert files[nodes["core"]["f"]] == "demo/pkg/core.py" and nodes["core"]["k"] == "module"
+    assert files[nodes["core_fn"]["f"]] == "demo/pkg/core.py" and nodes["core_fn"]["n"] == "load"
+    assert data["bases"][nodes["core_fn"]["u"][0]] + nodes["core_fn"]["u"][1] == "https://example.org/demo/blob/abc123/pkg/core.py#L4"
+    assert "u" not in nodes["core"]  # a link that isn't to a commit's file is left out
+    assert files[nodes["page"]["f"]] == "static/page.html"
+
+
+def test_a_method_is_named_with_its_class():
+    how = _tree_how()
+    how["nodes"]["core_fn"]["location"] = "demo/pkg/core.py::Loader.load"
+    assert _tree(how)["nodes"]["core_fn"]["n"] == "Loader.load"
+    assert _tree(how)["nodes"]["const"]["n"] == "demo__LIMIT"  # a stand-in keeps its own name
+
+
+def test_nodes_without_a_question_keep_name_and_description():
+    nodes = _tree()["nodes"]
+    assert "q" not in nodes["option"] and (nodes["option"]["n"], nodes["option"]["d"]) == ("demo_option", "About demo_option.")
+    assert "q" not in nodes["const"] and nodes["const"]["k"] == "variable"
+
+
+def test_buds_get_shorter_descriptions_than_branches():
+    how = _tree_how()
+    how["nodes"]["core_fn"]["description"] = how["nodes"]["engine"]["description"] = "word " * 400
+    nodes = _tree(how)["nodes"]
+    assert len(nodes["core_fn"]["d"]) <= treehouse.BUD_TEXT + 2 < len(nodes["engine"]["d"]) <= treehouse.BRANCH_TEXT + 2
+
+
+def test_a_nodes_mark_changes_with_its_question_or_parents():
+    before = _tree()["nodes"]
+    how = _tree_how()
+    how["nodes"]["core"]["question"] = "How is core done differently?"
+    how["nodes"]["checks"]["children"].remove("test_core")
+    how["nodes"]["engine"]["children"].append("test_core")
+    after = _tree(how)["nodes"]
+    assert after["core"]["h"] != before["core"]["h"] and after["test_core"]["h"] != before["test_core"]["h"]
+    assert after["helpers"]["h"] == before["helpers"]["h"]
+
+
+def _embedded(page):
+    blocks = re.findall(r'<script type="application/json" id="data">(.*?)</script>', page, re.S)
+    assert len(blocks) == 1
+    return json.loads(blocks[0])
+
+
+def test_both_writes_two_pages_that_link_to_each_other(repo, tmp_path):
+    how = _tree_how()
+    how["nodes"]["option"]["description"] = "Ends a </script> early & <b>bold</b>."
+    how_path, out = tmp_path / "how.json", tmp_path / "pages"
+    how_path.write_text(json.dumps(how))
+    treehouse.main(["--both", str(out), str(how_path), str(repo)])
+    house, tree = (out / "index.html").read_text(), (out / "tree.html").read_text()
+    for page, other in ((house, "tree.html"), (tree, "index.html")):
+        assert page.startswith("<!DOCTYPE html>") and "/*DATA*/" not in page and "<!--OTHER" not in page
+        assert re.search(rf'<a [^>]*href="{other}"', page)
+    assert _embedded(house) == json.loads(json.dumps(treehouse.build_data(how, [repo])))
+    data = _embedded(tree)
+    assert data == treehouse.build_tree_data(how, [repo])
+    assert data["nodes"]["option"]["d"] == "Ends a </script> early & <b>bold</b>."
+
+
+def test_a_page_written_alone_has_no_link_to_a_neighbour(repo, tmp_path):
+    how_path, out = tmp_path / "how.json", tmp_path / "alone.html"
+    how_path.write_text(json.dumps(_how()))
+    treehouse.main([str(out), str(how_path), str(repo)])
+    assert not re.search(r'<a [^>]*href="tree\.html"', re.sub(r"<!--.*?-->", "", out.read_text(), flags=re.S))
+
+
+def test_the_tree_builders_page_meets_the_rules_for_a_published_page():
+    page = treehouse.TREE_TEMPLATE.read_text()
+    assert re.match(r'<!DOCTYPE html>\s*<html[^>]*>\s*<head>\s*<meta charset="utf-8">\s*<title>[^<]+</title>\s*'
+                    r'<meta name="claude:search" content="[^"]{80,}">\s*<meta name="viewport"', page)
+    assert not re.search(r'\b(alert|confirm|prompt)\(', page)
+    assert not re.search(r'(src|href)="https?:', page) and "@import" not in page and "url(" not in page
