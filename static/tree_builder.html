@@ -438,7 +438,7 @@ function renderLimb() {
       : `<button class="plain" data-reset="ask" data-fk="reset">Start this branch over</button>` : "") + `</div></section>`;
   if (!rest) { const next = view.limbs.map(l => states.get(l.id)).find(s => left(s));
     h += `<section class="sign done" role="status"><p class="kicker">Finished</p><h3 tabindex="-1" data-fk="done">This big branch is built.</h3>` +
-      `<p class="desc">All ${plural(size, "piece")} hang where the code records them: ${c.f} first try, ${c.l} after misses, ${c.s} shown.</p><div class="acts">` +
+      `<p class="desc">${size === 1 ? "The one piece hangs where the code records it" : `All ${size} pieces hang where the code records them`}: ${c.f} first try, ${c.l} after misses, ${c.s} shown.</p><div class="acts">` +
       (next ? `<button class="build" data-limb="${esc(next.id)}" data-fk="next">Next big branch: ${esc(label(next.id).title)}</button>` : `<span class="info">Every big branch of ${esc(view.name)} is built.</span>`) + `</div></section>`; }
   h += portrait(st.id, x => hung(st, x), x => x === st.id ? "" : howOf(st, x), rest ? `This big branch so far: ${size - rest} of ${plural(size, "piece")} hung.` : `This big branch, whole: ${plural(size, "piece")}.`);
   h += `<div class="tools"><h3>${rest ? "The branch so far" : "The finished branch"}</h3><button class="plain" data-open="all">Open all</button><button class="plain" data-open="none">Close all</button></div>`;
