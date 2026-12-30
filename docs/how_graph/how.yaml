@@ -53,7 +53,7 @@ iacs_architecture_schema:
     - description: >
           iacs's component types on top of emc2p's generic requirement and
           solution types: scoring, planning and code structure.
-    - how: How is an architecture described?
+    - how: How are the kinds of facts a design can hold defined?
     - how_parent: iacs_function
 
 iacs_scoring_schema:
@@ -90,7 +90,7 @@ iacs_registry:
     - description: >
           An emc2p registry, loaded through iacs's own Registrar so iacs's
           derived scores are computed on every load.
-    - how: How are architectures stored, loaded and queried?
+    - how: How is a design's data kept, loaded and looked up once written?
     - how_parent: iacs_function
 
 iacs_design_evaluation:
