@@ -64,7 +64,7 @@ iacs_architecture_schema:
 iacs_scoring_schema:
     - description: Impact and cost, their budgets, and the scores derived from them.
     - how: How are a design's benefits and expenses recorded?
-    - how_parent: iacs_architecture_schema
+    - how_parent: iacs_scoring
 
 iacs_planning_schema:
     - description: Missions, tasks, work state, acceptance criteria and todos.
