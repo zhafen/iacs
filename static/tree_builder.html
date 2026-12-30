@@ -271,11 +271,19 @@ function makeState(l) {
   const par = new Map(l.pieces.map(p => [p, []]));
   for (const x of [l.id, ...l.pieces]) for (const c of kidsOf(x)) par.get(c).push(x);
   const s = { id: l.id, key, pieces: l.pieces, S, par, kidsOf, at: new Map(), sorted: null };
-  const store = saved.v[key] || {}, want = new Map(), todo = [l.id];
-  for (const p of l.pieces) { const e = store[p + "#" + N[p].h];
-    if (e && HOW[e.w] && par.get(p).includes(e.a)) { if (!want.has(e.a)) want.set(e.a, []); want.get(e.a).push(p); } }
-  while (todo.length) { const x = todo.pop(); for (const p of want.get(x) || []) if (!s.at.has(p)) { s.at.set(p, x); todo.push(p); } }
+  const store = saved.v[key] || {}, now = new Set(l.pieces.map(p => p + "#" + N[p].h));
+  for (const k of Object.keys(store)) if (!now.has(k)) delete store[k];   // a piece that changed, or left the pile, keeps nothing
+  restore(s, l.id);
   return s;
+}
+// Hang back what the saved progress records below a branch that stands: a saved piece counts as hung only while the branch it was hung on
+// is on the tree. Called when the page loads and again whenever a piece is hung, so a reload changes nothing. Returns what came back.
+function restore(s, from) {
+  const store = saved.v[s.key] || {}, want = new Map(), todo = [from], back = [];
+  for (const p of s.pieces) { const e = store[p + "#" + N[p].h];
+    if (e && HOW[e.w] && !s.at.has(p) && s.par.get(p).includes(e.a)) { if (!want.has(e.a)) want.set(e.a, []); want.get(e.a).push(p); } }
+  while (todo.length) { const x = todo.pop(); for (const p of want.get(x) || []) if (!s.at.has(p)) { s.at.set(p, x); todo.push(p); back.push(p); } }
+  return back;
 }
 const entry = p => { const store = saved.v[st.key] || (saved.v[st.key] = {}), k = p + "#" + N[p].h; return store[k] || (store[k] = { t: [] }); };
 const howOf = (s, p) => ((saved.v[s.key] || {})[p + "#" + N[p].h] || {}).w;
@@ -339,18 +347,20 @@ const VERDICT = {
 };
 function hang(p, at, how) {
   const e = entry(p); e.a = at; e.w = how; st.at.set(p, at); open.add(at); held = null; fresh = p; detail = null;
+  const back = restore(st, p); if (back.length) open.add(p);
   if (!left(st)) { if (st.pieces.length <= 400) openAll(); sheet = false; }
+  return back.length ? ` ${plural(back.length, "piece")} that hung below ${back.length === 1 ? "is" : "are"} back, counted as before.` : "";
 }
 function attach(at) {
   const p = held; if (!p || st.at.has(p) || !onTree(at)) return;
   const e = entry(p), spots = st.par.get(p), up = spots.filter(onTree);
   if (spots.includes(at)) {
-    hang(p, at, e.t.length ? "l" : "f");
-    say((e.t.length ? `Hung, after ${plural(e.t.length, "miss", "misses")}.` : "Hung, first try.") + after(at), "hit");
+    const back = hang(p, at, e.t.length ? "l" : "f");
+    say((e.t.length ? `Hung, after ${plural(e.t.length, "miss", "misses")}.` : "Hung, first try.") + after(at) + back, "hit");
   } else if (!up.length) { wrongAt = at;
     say("Can't be hung yet: the branch this piece hangs from is still in the pile. No miss counted.", "wait");
   } else if (e.t.includes(at)) say("Tried there already, and no.", "miss");
-  else { e.t.push(at); wrongAt = at;
+  else { e.t.push(at); wrongAt = at; delete e.a; delete e.w;   // a miss on a piece back in the pile: no old count is left to come back
     say(`Not here. ${VERDICT[judge(at, up)](at)}` + (e.t.length >= 3 ? " Three misses: “Show me” is there when wanted." : ""), "miss"); }
   save(); render(fresh ? "nd:" + fresh : "nd:" + at);
 }
@@ -360,8 +370,8 @@ function showMe() {
   const p = held; if (!p) return;
   const at = st.par.get(p).find(onTree);
   if (!at) { say("Nothing to show yet: the branch this piece hangs from is still in the pile. Hang that one first.", "wait"); render(); return; }
-  hang(p, at, "s"); for (const a of ancestors(p)) open.add(a);
-  say("Shown, not earned. Here is where the piece hangs.", "hit"); save(); render("nd:" + p); scrollToNode(p);
+  const back = hang(p, at, "s"); for (const a of ancestors(p)) open.add(a);
+  say("Shown, not earned. Here is where the piece hangs." + back, "hit"); save(); render("nd:" + p); scrollToNode(p);
 }
 
 // ---- the drawing: a bare tree in winter, one stroke per piece on the tree, a bud at every tip, all in the colour of the wood ----
@@ -394,7 +404,7 @@ function portrait(root, kids, budOf, caption) {
 
 // ---- drawing the page ----
 function rowHtml(id, done, isRoot) {
-  const n = N[id], l = label(id), ks = hung(st, id), isOpen = open.has(id), lacks = st.kidsOf(id).length - ks.length, how = isRoot ? "" : howOf(st, id);
+  const n = N[id], l = label(id), ks = hung(st, id), isOpen = open.has(id), lacks = st.kidsOf(id).filter(c => !st.at.has(c)).length, how = isRoot ? "" : howOf(st, id);
   const tried = held && entry(held).t.includes(id);
   let h = `<li data-node="${esc(id)}"><div class="line ${how || ""}${isRoot ? " root" : ""}${id === fresh ? " new" : ""}${id === wrongAt ? " wrong" : ""}${tried ? " tried" : ""}">` +
     (ks.length ? `<button class="tw" data-toggle="${esc(id)}" data-fk="tw:${esc(id)}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span><span class="sr">${isOpen ? "Close" : "Open"} ${esc(l.title)}</span></button>`
