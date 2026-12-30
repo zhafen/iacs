@@ -190,16 +190,35 @@ iacs_review_blueprints:
 
 iacs_review_placement:
     - description: >
-          The player's placement is compared with the how_parent
-          recorded in the code; for a file under another file, with the
-          nearest branch still on the board. A miss says how far off
-          (further out, too far out, a neighbouring twig, the right big
-          branch, another part of the tree) and never the answer. After
-          three misses the answer can be shown. First tries, later tries
-          and shown answers are counted apart, with no points. A
-          mismatch is worth a look either way: the player learns what
-          the file is for, or the graph is wrong and gets corrected.
-    - how: How is a spot on the tree judged?
+          The how_parent recorded in the code is a record that may be
+          wrong, not the answer; for a file under another file the
+          record is the nearest branch still on the board. A house
+          built on the recorded branch stands. On another branch the
+          page says only how far apart the two are, in words (further
+          out, back toward the trunk, a neighbouring twig, the same big
+          branch, another big branch) or in shorthand as steps toward
+          the trunk and away (d = 2 with one step each way for a
+          sibling), and one more press builds the house on the player's
+          branch all the same. Nothing is scored: no tries, no misses.
+          The count is houses built and changes made.
+    - how: How does the page answer a spot that differs from the recorded one?
+    - how_parent: iacs_review_treehouse
+
+iacs_review_disagreement:
+    - description: >
+          A standing house moves to another branch in two presses, or
+          by dragging with a mouse. A house or a branch that seems off,
+          with no better place in sight, takes a flag in one press, and
+          a flag can carry a note. The rows and counts follow at once;
+          the drawing keeps its layout, shows a dashed outline where a
+          house was, and is laid out again on request. Every move and
+          flag is listed with an undo, and the list copies as plain
+          text, one line each (file, then "move: from A to B" or
+          "recorded under A", then the note), for whoever keeps the
+          graph. Moves and flags are kept in the browser with the
+          houses; a file whose recorded parent changes comes back as a
+          blueprint without them.
+    - how: How does a player's disagreement with the graph reach the graph's keeper?
     - how_parent: iacs_review_treehouse
 
 iacs_review_piece_choice:
@@ -209,7 +228,10 @@ iacs_review_piece_choice:
           only the files changed since that git ref are handed out, and
           the houses of the others stand already. Progress is kept in
           the browser per file and silhouette, so a file that changes
-          comes back as a blueprint.
+          comes back as a blueprint. A setting hands the blueprints out
+          in a shuffled order, drawn once per repository from a kept
+          seed; another hides the entity names of branches, which give
+          placements away. The settings are shared by the three pages.
     - how: How many files does the player get to arrange?
     - how_parent: iacs_review_treehouse
 
