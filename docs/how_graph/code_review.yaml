@@ -213,6 +213,71 @@ iacs_review_piece_choice:
     - how: How many files does the player get to arrange?
     - how_parent: iacs_review_treehouse
 
+iacs_review_tree_builder:
+    - description: >
+          Candidate, the user's idea, with a first version built
+          (scripts/build_treehouse.py --both and static/tree_builder.html,
+          2026-12-30) and not yet judged by play: a tree builder. The
+          mission and the big branches, the mission's children, stand.
+          The player chooses a big branch, gets everything below, at any
+          depth and down to single functions, as loose pieces, and hangs
+          each piece on the parent recorded in the code until the pile is
+          empty. A bare tree in winter: wood, twigs and buds, nothing else.
+    - pro: >
+          Asks for the structure of the how tree itself, where the
+          treehouse builder asks only where whole files go.
+    - pro: Needs nothing but the how graph, so every node takes part, also those without a file.
+    - con: >
+          Hundreds of pieces below one big branch are a long sitting, and
+          many functions have no question of their own to go by.
+    - con: >
+          Shows whether a piece hangs where the code says, not whether
+          the code's lines are right.
+    - solution of: iacs_review_attention
+    - how_parent: iacs_review_attention
+
+iacs_review_pile:
+    - description: >
+          Every piece of the chosen big branch is in the pile, grouped by
+          kind (branches that ask a question, branches without one,
+          Python files, other files, classes, functions, variables) and
+          sorted by letter within a group, never in the order of the
+          tree. Groups fold and show their counts, fifty pieces show at a
+          time, and a word filter searches questions, names, files and
+          descriptions. In piles of more than thirty, a switch that
+          starts on leaves out the pieces whose own parent is not on the
+          tree yet; the switch says that a piece can be hung, not where.
+    - how: How does a player find one piece among hundreds?
+    - how_parent: iacs_review_tree_builder
+
+iacs_review_hanging:
+    - description: >
+          A piece hangs when the branch pressed is one of the parents
+          recorded for the piece. A miss says how far off (further out,
+          too far out, a neighbouring twig, elsewhere on the big branch)
+          and never the answer; after three misses the answer can be
+          shown. A piece whose parent is still in the pile cannot be
+          hung, and trying counts as no miss. First tries, later tries
+          and shown answers are counted apart, with no points. Each
+          branch on the tree says how many pieces that hang straight
+          from there are still missing. Progress is kept in the browser
+          per big branch and piece, so a piece whose question or parent
+          changes comes back to the pile.
+    - how: How is an attempt to hang a piece judged?
+    - how_parent: iacs_review_tree_builder
+
+iacs_review_winter_tree:
+    - description: >
+          The page of the game. The tree under the chosen big branch
+          shows twice: as nested rows that open and close, where pieces
+          are hung and each row's bud is coloured by how the piece got
+          there, and as a drawing of a leafless tree with one stroke per
+          piece and a bud at every tip. The pile is beside the tree on a
+          wide screen and a sheet at the bottom of a narrow one.
+    - source_file: static/tree_builder.html
+    - how: How does the player see the tree take shape?
+    - how_parent: iacs_review_tree_builder
+
 iacs_review_points:
     - description: Candidate. Reward reviewing with points, badges, streaks or rankings.
     - pro: Gets people to review more.
