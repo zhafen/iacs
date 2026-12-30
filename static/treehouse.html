@@ -227,15 +227,19 @@ catch (e) { memoryOnly = true; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { memoryOnly = true; } }
 const keyOf = p => p.file + "#" + p.hash;
 const entry = p => saved.v[keyOf(p)] || (saved.v[keyOf(p)] = { tried: [] });
-const placed = p => { const e = saved.v[keyOf(p)]; return e && e.at && N[e.at] && ["first", "later", "shown"].includes(e.how) ? e : null; };
+const placed = p => { const e = saved.v[keyOf(p)]; return e && e.at && p.spots.includes(e.at) && ["first", "later", "shown"].includes(e.how) ? e : null; };
+// A file whose recorded parent changed is unplaced again: a house on a spot that is none now comes down, and no present spot counts as tried.
+for (const p of D.pieces) { const e = saved.v[keyOf(p)]; if (!e || !Array.isArray(e.tried)) { delete saved.v[keyOf(p)]; continue; }
+  if (e.at && !p.spots.includes(e.at)) { delete e.at; delete e.how; }
+  e.tried = e.tried.filter(t => !p.spots.includes(t)); }
 
 // ---- state of the sitting ----
-let repo, view, pieces, up, big, path, held = null, tray = [], panel = null, fresh = null, wrongAt = null, asking = false;
+let repo, view, pieces, up, big, spots = new Set(), path, held = null, tray = [], panel = null, fresh = null, wrongAt = null, asking = false;
 let message = { text: "", cls: "" };
 
 function visible(id) { return N[id] && (N[id].repo === view.name || view.extraSet.has(id)); }
 const kids = id => N[id].children.filter(visible);
-const isHouse = id => N[id].kind === "module" && !kids(id).length;   // a file that was never handed out
+const isHouse = id => N[id].kind === "module" && !kids(id).length && !spots.has(id);   // a file that was never handed out, and no blueprint's spot
 const twigs = id => kids(id).filter(c => !isHouse(c));
 const shortFile = f => f.slice(f.indexOf("/") + 1);
 
@@ -243,7 +247,7 @@ function pickRepo(name) {
   view = D.repos.find(r => r.name === name) || D.repos[0];
   view.extraSet = new Set(view.extra);
   repo = view.name; saved.repo = repo;
-  pieces = D.pieces.filter(p => p.repo === repo);
+  pieces = D.pieces.filter(p => p.repo === repo); spots = new Set(pieces.flatMap(p => p.spots));
   up = new Map([[view.root, []]]); big = new Map([[view.root, new Set()]]);
   const walk = (id, limb) => { for (const c of kids(id)) {
     const first = !up.has(c); if (first) { up.set(c, []); big.set(c, new Set()); }
