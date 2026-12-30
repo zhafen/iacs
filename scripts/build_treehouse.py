@@ -280,7 +280,9 @@ def limb_pieces(nodes: dict, limb: str, stop: set[str]) -> list[str]:
 def tree_node(node: dict, parents: list[str], files: dict[str, int], bases: dict[str, int]) -> dict:
     """One node as the tree builder's page holds it, under short keys and with empty fields left
     out: n name, k kind, q question, d description, f index of the file, u link to the source as
-    index of its start and the rest, c children, h a mark that changes with the question or parents.
+    index of its start and the rest, p the path of the entity (``file:entity``, what a reader copies
+    to point at the node) as index of the file and the entity, c children, h a mark that changes
+    with the question or parents.
 
     Components
     ----------
@@ -301,6 +303,9 @@ def tree_node(node: dict, parents: list[str], files: dict[str, int], bases: dict
         entry["d"] = text
     if file:
         entry["f"] = files.setdefault(file, len(files))
+    source, colon, entity = (node.get("path") or "").partition(":")
+    if colon:
+        entry["p"] = [files.setdefault(source, len(files)), entity]
     url = node.get("source_url") or ""
     for mark in ("/blob/", "/tree/"):
         start, found, rest = url.partition(mark)

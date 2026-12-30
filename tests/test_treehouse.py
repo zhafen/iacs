@@ -254,12 +254,24 @@ def test_tree_nodes_are_packed_under_short_keys():
     data = _tree()
     nodes, files = data["nodes"], data["files"]
     assert nodes["engine"] == dict(n="demo_engine", k="concept", q="How is demo_engine done?", d="About demo_engine.",
-                                   c=["core", "shared", "run", "page"], h=nodes["engine"]["h"])
+                                   c=["core", "shared", "run", "page"], h=nodes["engine"]["h"], p=nodes["engine"]["p"])
     assert files[nodes["core"]["f"]] == "demo/pkg/core.py" and nodes["core"]["k"] == "module"
     assert files[nodes["core_fn"]["f"]] == "demo/pkg/core.py" and nodes["core_fn"]["n"] == "load"
     assert data["bases"][nodes["core_fn"]["u"][0]] + nodes["core_fn"]["u"][1] == "https://example.org/demo/blob/abc123/pkg/core.py#L4"
     assert "u" not in nodes["core"]  # a link that isn't to a commit's file is left out
     assert files[nodes["page"]["f"]] == "static/page.html"
+
+
+def test_tree_nodes_keep_the_path_of_the_entity_to_copy():
+    how = _tree_how()
+    how["nodes"]["option"]["path"] = None
+    data = _tree(how)
+    nodes, files = data["nodes"], data["files"]
+    path = lambda i: files[nodes[i]["p"][0]] + ":" + nodes[i]["p"][1]
+    assert path("engine") == "demo/docs/how.yaml:demo_engine"
+    assert path("core_fn") == "demo/pkg/core.py:demo.pkg.core.load"
+    assert nodes["core_fn"]["p"][0] == nodes["core_fn"]["f"]  # one entry in the table of files serves both
+    assert "p" not in nodes["option"]  # no path recorded: the page falls back on the name
 
 
 def test_a_method_is_named_with_its_class():

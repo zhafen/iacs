@@ -129,6 +129,14 @@ figure { margin: 0; }
 .lack { flex: 0 0 auto; align-self: center; font-size: 12.5px; white-space: nowrap; padding: 2px 8px; margin-right: 6px; border-radius: 10px;
   background: rgb(128 96 64 / .18); color: var(--ink); }
 .lack.ok { background: none; color: var(--soft); }
+.cp { flex: 0 0 44px; min-height: 44px; position: relative; border: 0; background: none; border-radius: 9px; color: var(--soft); display: flex; align-items: center; justify-content: center; }
+.cp:hover { background: rgb(128 96 64 / .14); }
+.cp svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cp .tick { display: none; }
+.cp.ok { color: var(--go); } .cp.ok .tick { display: block; } .cp.ok .sheets { display: none; }
+.cp.ok::after { content: "Copied"; position: absolute; right: 2px; bottom: calc(100% - 6px); z-index: 2; padding: 1px 7px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: var(--go); color: var(--go-ink); pointer-events: none; }
+.more input.ref { width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--plank-edge); background: light-dark(#fff, #1c1813); font: 13px/1.3 var(--mono); }
 .holding .nd { cursor: copy; }
 .holding .line { border-style: dashed; border-color: var(--go); }
 .holding .line.tried { border-color: var(--plank-edge); opacity: .7; }
@@ -214,10 +222,12 @@ figure { margin: 0; }
         <li>A wrong spot tells how far off it is, never the answer. After three misses, <b>Show me</b> hangs the piece for you, and counts as shown.</li>
         <li>A piece whose own branch is still in the pile can't be hung yet, and trying is no miss. <b>Only pieces whose branch is on the tree</b> leaves those out; a count on each branch says how many pieces hang straight from it and are still missing.</li>
         <li>The right spot is the parent recorded in the code. When your spot seems better than the recorded one, the code's record may be what needs fixing.</li>
+        <li>The small button at the end of a row on the tree copies the reference of that piece, to paste wherever the piece is talked about.</li>
         <li>Progress stays in this browser. A piece whose question or parent changes comes back to the pile.</li>
       </ul>
     </details>
   </header>
+  <p class="sr" id="copied" role="status" aria-live="polite"></p>
   <div class="stage" id="stage">
     <main id="scene" aria-label="The tree"></main>
     <section class="pile" id="pile" aria-label="The pile" hidden>
@@ -260,7 +270,7 @@ catch (e) { memoryOnly = true; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { memoryOnly = true; } }
 
 // ---- state of the sitting ----
-let view, states, st = null, held = null, detail = null, open = new Set(), fresh = null, wrongAt = null, asking = false;
+let view, states, st = null, held = null, detail = null, byHand = null, open = new Set(), fresh = null, wrongAt = null, asking = false;
 let sheet = false, filter = "", readyOnly = false, grpOpen = {}, grpShown = {}, message = { text: "", cls: "" };
 function say(text, cls) { message = { text, cls: cls || "" }; }
 
@@ -305,7 +315,7 @@ function pickRepo(name) {
 }
 function pickLimb(id) {
   st = id ? states.get(id) : null; saved.limb[view.name] = id || null;
-  held = null; detail = null; fresh = null; wrongAt = null; asking = false; sheet = false; filter = ""; grpOpen = {}; grpShown = {};
+  held = null; detail = null; byHand = null; fresh = null; wrongAt = null; asking = false; sheet = false; filter = ""; grpOpen = {}; grpShown = {};
   $("filter").value = ""; open = new Set();
   if (st) { readyOnly = st.pieces.length > BIG; openUnfinished();
     say(left(st) ? "Pick a piece from the pile, then press the branch it hangs from." : ""); }
@@ -316,6 +326,7 @@ function openAll() { open = new Set([st.id, ...st.at.keys()]); }
 
 // ---- names and labels ----
 const fileOf = n => n.f == null ? "" : D.files[n.f];
+const refOf = n => n.p ? D.files[n.p[0]] + ":" + n.p[1] : n.n;   // what the copy button of a row copies: the path of the entity, else its name
 const urlOf = n => n.u ? safeUrl(D.bases[n.u[0]] + n.u[1]) : "";
 const KIND = { concept: "", module: "Python file", file: "stands for", class: "class in", function: "function in", variable: "variable in", call: "call in" };
 function label(id) {
@@ -412,12 +423,24 @@ function rowHtml(id, done, isRoot) {
     `<button class="nd" data-at="${esc(id)}" data-fk="nd:${esc(id)}">${held ? `<span class="sr">${tried ? "Tried, not here: " : "Hang here: "}</span>` : ""}${titleHtml(l)}` +
     `<span class="m">${esc(isRoot ? "the big branch" + (l.name ? " · " + l.name : "") : l.meta)}${tried ? " · tried, not here" : ""}</span></button>` +
     (lacks ? `<span class="lack" title="Pieces that hang straight from here and are still in the pile">${lacks} to hang</span>`
-      : ks.length && done.get(id) ? `<span class="lack ok" title="Nothing is missing below here">${countBelow(id)} · whole</span>` : "") + `</div>`;
+      : ks.length && done.get(id) ? `<span class="lack ok" title="Nothing is missing below here">${countBelow(id)} · whole</span>` : "") +
+    `<button class="cp" data-copy="${esc(id)}" data-fk="cp:${esc(id)}" aria-label="Copy ${esc(n.n)}" title="Copy ${esc(refOf(n))}">${COPY}</button></div>`;
+  if (byHand === id) h += `<div class="more"><p>Copying was refused. Copy by hand:</p><input class="ref" readonly data-fk="ref" aria-label="Reference of ${esc(n.n)}" value="${esc(refOf(n))}"></div>`;
   if (detail === id) { const url = urlOf(n);
     h += `<div class="more">` + (how ? `<p><span class="dot ${how}"></span>${esc(HOW[how])}</p>` : "") + (n.d ? `<p>${esc(n.d)}</p>` : "<p>No description recorded.</p>") +
       (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") + `</div>`; }
   if (ks.length && isOpen) h += `<ul>${ks.map(c => rowHtml(c, done, false)).join("")}</ul>`;
   return h + `</li>`;
+}
+const COPY = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g class="sheets"><rect x="6.500" y="6.500" width="9" height="9" rx="1.500"/><path d="M11.500 6.500V4A1.500 1.500 0 0 0 10 2.500H4A1.500 1.500 0 0 0 2.500 4v6A1.500 1.500 0 0 0 4 11.500h2.500"/></g><path class="tick" d="M3.500 9.500l3.500 3.500 7.500-8"/></svg>`;
+// Copy a row's reference. Where the browser refuses, the reference appears below the row, selected, to copy by hand.
+function copyRef(id) {
+  const text = refOf(N[id]);
+  const ok = () => { const hadField = byHand !== null; byHand = null; if (hadField) render();
+    const b = document.querySelector(`[data-copy="${CSS.escape(id)}"]`); $("copied").textContent = "";
+    if (b) { b.classList.add("ok"); $("copied").textContent = "Copied " + text; setTimeout(() => b.classList.remove("ok"), 1600); } };
+  const no = () => { byHand = id; render("ref"); const f = document.querySelector("input.ref"); if (f) f.select(); };
+  try { navigator.clipboard.writeText(text).then(ok, no); } catch (e) { no(); }
 }
 function countBelow(id) { let n = 0; const todo = [...hung(st, id)]; while (todo.length) { n++; todo.push(...hung(st, todo.pop())); } return n; }
 function signHead(id, kicker) { const n = N[id], l = label(id);
@@ -521,6 +544,7 @@ document.addEventListener("click", ev => {
   else if ("limb" in d) { pickLimb(d.limb || null); save(); render("here"); toTop(); }
   else if (d.pc) { held = held === d.pc ? null : d.pc; detail = null; if (held) sheet = false;
     say(held ? (entry(held).t.length ? "" : "Now press the branch on the tree this piece hangs from.") : ""); render(held ? "drop" : "pc:" + d.pc); }
+  else if (d.copy) { if (byHand === d.copy) { byHand = null; render(); } else copyRef(d.copy); }
   else if (d.at) { if (held) attach(d.at); else { detail = detail === d.at ? null : d.at; render(); } }
   else if (d.toggle) { if (open.has(d.toggle)) open.delete(d.toggle); else open.add(d.toggle); render(); }
   else if (d.open) { if (d.open === "all") openAll(); else open = new Set([st.id]); render(); }
