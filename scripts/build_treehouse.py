@@ -710,9 +710,10 @@ def embed(template: Path, data: dict, out: Path, others: dict[str, str] | None =
     - how: How does a template become a page that holds the data?
     - how_parent: scripts.build_treehouse.main
     """
-    # Neither "</" nor "<!--" occurs in the embedded JSON, so nothing in the data can end the script
-    # element, or open a comment in which the parser would pass over the real end.
-    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\u0021--")
+    # No "<" occurs in the embedded JSON, so nothing in the data can end the script element, open a
+    # comment in which the parser would pass over the real end, or read as a page inside the page
+    # (a diff of an HTML file holds "<!DOCTYPE html>" and "<head>").
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
     page = template.read_text()
     page = re.sub(r"<!--ONLY (\w+) (.*?) -->\n?", lambda m: m[2] + "\n" if m[1] == variant else "", page, flags=re.S)
     page = re.sub(r"<!--NOT (\w+)-->(.*?)<!--/NOT-->", lambda m: "" if m[1] == variant else m[2], page, flags=re.S)

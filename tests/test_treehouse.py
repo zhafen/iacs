@@ -342,7 +342,7 @@ def test_nothing_in_the_data_can_end_or_hide_the_end_of_the_script_element(repo,
         block = page[start:page.index("\n", start)]  # the data is one line of the page
         assert block.endswith("</script>") and text not in block
         block = block[:-len("</script>")]
-        assert "<!--" not in block and "</" not in block
+        assert "<" not in block  # not even "<head>": a page inside the page
         assert text in json.dumps(json.loads(block), ensure_ascii=False)  # and what was put in comes out whole
 
 
