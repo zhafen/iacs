@@ -317,8 +317,9 @@ def test_both_writes_two_pages_that_link_to_each_other(repo, tmp_path):
     how_path, out = tmp_path / "how.json", tmp_path / "pages"
     how_path.write_text(json.dumps(how))
     treehouse.main(["--both", str(out), str(how_path), str(repo)])
-    house, tree = (out / "index.html").read_text(), (out / "tree.html").read_text()
-    for page, other in ((house, "tree.html"), (tree, "index.html")):
+    house, tree = (out / "treehouse.html").read_text(), (out / "index.html").read_text()  # the tree builder is the landing page
+    assert "Tree builder" in tree and "Treehouse builder" in house
+    for page, other in ((house, "index.html"), (tree, "treehouse.html")):
         assert page.startswith("<!DOCTYPE html>") and "/*DATA*/" not in page and "<!--OTHER" not in page
         assert re.search(rf'<a [^>]*href="{other}"', page)
     assert _embedded(house) == json.loads(json.dumps(treehouse.build_data(how, [repo])))

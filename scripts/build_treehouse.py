@@ -13,9 +13,9 @@ file's house stands on its branch already. The page is static/treehouse.html wit
 the game itself, the judging and the saved progress live there. Standard library only.
 
 With ``--both`` two pages are written into OUT_DIR, each with a link to the other: ``index.html``, the
-treehouse builder, and ``tree.html``, the tree builder (static/tree_builder.html), a second game on the
-same tree in which the player hangs every branch, twig and bud below a big branch back where each
-belongs.
+tree builder (static/tree_builder.html), in which the player hangs every branch, twig and bud below a
+big branch back where each belongs, and ``treehouse.html``, the treehouse builder. The tree builder is
+the page a visitor lands on.
 
 Components
 ----------
@@ -28,13 +28,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "static" / "treehouse.html"
 TREE_TEMPLATE = TEMPLATE.with_name("tree_builder.html")
-PAGES = {"index.html": TEMPLATE, "tree.html": TREE_TEMPLATE}  # what --both writes; the templates link by these names
+PAGES = {"index.html": TREE_TEMPLATE, "treehouse.html": TEMPLATE}  # what --both writes; the tree builder comes first
 SLICES = 48  # most slices in one silhouette
 CODE_KINDS = {"function", "class", "variable", "call"}
 MAX_TEXT = 420  # longest description put in the page, in characters; only a first paragraph is used
@@ -345,9 +346,9 @@ def build_tree_data(how: dict, repos: list[Path]) -> dict:
     return dict(repos=views, nodes=packed, files=list(files), bases=list(bases))
 
 
-def embed(template: Path, data: dict, out: Path, linked: bool = False) -> None:
-    """Put the data into a template and write the page. ``linked`` turns on the template's link to
-    the other game, which waits in a comment (``<!--OTHER ... -->``) for a page that has a neighbour.
+def embed(template: Path, data: dict, out: Path, other: str | None = None) -> None:
+    """Put the data into a template and write the page. ``other``, the file name of the other game's
+    page, turns on the template's link to that page, which waits in a comment (``<!--OTHER ... -->``).
 
     Components
     ----------
@@ -358,9 +359,10 @@ def embed(template: Path, data: dict, out: Path, linked: bool = False) -> None:
     # element, or open a comment in which the parser would pass over the real end.
     text = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\u0021--")
     page = template.read_text()
-    if linked:
+    if other:
         head, mark, tail = page.partition("<!--OTHER ")
         link, end, tail = tail.partition(" -->")
+        link = re.sub(r'href="[^"]*"', f'href="{other}"', link)
         page = head + link + tail if mark and end else page
     out.write_text(page.replace("/*DATA*/", text))
 
@@ -384,16 +386,17 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     how = json.loads(args.how.read_text())
     data = build_data(how, args.repos, args.changed)
-    house = args.out / "index.html" if args.both else args.out
+    tree_name, house_name = PAGES
+    house = args.out / house_name if args.both else args.out
     if args.both:
         args.out.mkdir(parents=True, exist_ok=True)
-    embed(TEMPLATE, data, house, linked=args.both)
+    embed(TEMPLATE, data, house, other=tree_name if args.both else None)
     by_repo = ", ".join(f"{v['name']} {sum(p['repo'] == v['name'] for p in data['pieces'])}" for v in data["repos"])
     print(f"wrote {house}: {len(data['pieces'])} blueprints ({by_repo}), {len(data['nodes'])} branches, "
           f"{house.stat().st_size // 1024} kB")
     if args.both:
-        tree, out = build_tree_data(how, args.repos), args.out / "tree.html"
-        embed(TREE_TEMPLATE, tree, out, linked=True)
+        tree, out = build_tree_data(how, args.repos), args.out / tree_name
+        embed(TREE_TEMPLATE, tree, out, other=house_name)
         piles = "; ".join(f"{v['name']} " + " ".join(str(len(limb["pieces"])) for limb in v["limbs"]) for v in tree["repos"])
         print(f"wrote {out}: {len(tree['nodes'])} nodes, piles per big branch: {piles}, {out.stat().st_size // 1024} kB")
 
