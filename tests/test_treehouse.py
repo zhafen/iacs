@@ -311,7 +311,7 @@ def _embedded(page):
     return json.loads(blocks[0])
 
 
-def test_both_writes_two_pages_that_link_to_each_other(repo, tmp_path):
+def test_both_writes_pages_that_link_to_each_other(repo, tmp_path):
     how = _tree_how()
     how["nodes"]["option"]["description"] = "Ends a </script> early & <b>bold</b>."
     how_path, out = tmp_path / "how.json", tmp_path / "pages"
@@ -319,9 +319,9 @@ def test_both_writes_two_pages_that_link_to_each_other(repo, tmp_path):
     treehouse.main(["--both", str(out), str(how_path), str(repo)])
     house, tree = (out / "treehouse.html").read_text(), (out / "index.html").read_text()  # the tree builder is the landing page
     assert "Tree builder" in tree and "Treehouse builder" in house
-    for page, other in ((house, "index.html"), (tree, "treehouse.html")):
+    for page, others in ((house, ("index.html", "review.html")), (tree, ("treehouse.html", "review.html"))):
         assert page.startswith("<!DOCTYPE html>") and "/*DATA*/" not in page and "<!--OTHER" not in page
-        assert re.search(rf'<a [^>]*href="{other}"', page)
+        assert all(re.search(rf'<a [^>]*href="{other}"', page) for other in others)
     assert _embedded(house) == json.loads(json.dumps(treehouse.build_data(how, [repo])))
     data = _embedded(tree)
     assert data == treehouse.build_tree_data(how, [repo])
@@ -350,11 +350,12 @@ def test_a_page_written_alone_has_no_link_to_a_neighbour(repo, tmp_path):
     how_path, out = tmp_path / "how.json", tmp_path / "alone.html"
     how_path.write_text(json.dumps(_how()))
     treehouse.main([str(out), str(how_path), str(repo)])
-    assert not re.search(r'<a [^>]*href="tree\.html"', re.sub(r"<!--.*?-->", "", out.read_text(), flags=re.S))
+    assert not re.search(r'<a [^>]*href="[^"]*\.html"', re.sub(r"<!--.*?-->", "", out.read_text(), flags=re.S))
 
 
-def test_the_tree_builders_page_meets_the_rules_for_a_published_page():
-    page = treehouse.TREE_TEMPLATE.read_text()
+def test_the_tree_builders_page_meets_the_rules_for_a_published_page(tmp_path):
+    treehouse.embed(treehouse.TREE_TEMPLATE, {}, tmp_path / "page.html")
+    page = (tmp_path / "page.html").read_text()
     assert re.match(r'<!DOCTYPE html>\s*<html[^>]*>\s*<head>\s*<meta charset="utf-8">\s*<title>[^<]+</title>\s*'
                     r'<meta name="claude:search" content="[^"]{80,}">\s*<meta name="viewport"', page)
     assert not re.search(r'\b(alert|confirm|prompt)\(', page)
