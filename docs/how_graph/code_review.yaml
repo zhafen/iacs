@@ -239,11 +239,15 @@ iacs_review_tree_builder:
     - description: >
           Candidate, the user's idea, with a first version built
           (scripts/build_treehouse.py --both and static/tree_builder.html,
-          2026-12-30) and not yet judged by play: a tree builder. The
-          mission and the big branches, the mission's children, stand.
-          The player chooses a big branch, gets everything below, at any
-          depth and down to single functions, as loose branches, and grows
-          each one on its parent until the pile is empty. The graph is a
+          2026-12-30) and not yet judged by play: a tree builder. A
+          repository is one tree. The mission and the mission's
+          children stand. Everything below, at any depth and down to
+          single functions, lies in one pile as loose branches, and the
+          player grows each one on its parent until the pile is empty.
+          An earlier version had the player choose one child of the
+          mission and gave a pile for each; the split was dropped
+          (2026-12-30) because a branch could not be grown on, or moved
+          to, another child of the mission. The graph is a
           record that may be wrong, so nothing is scored: where the
           player's place differs from the recorded parent, the branch can
           grow there as a move, and moves, rewordings and flags are
@@ -254,8 +258,9 @@ iacs_review_tree_builder:
           treehouse builder asks only where whole files go.
     - pro: Needs nothing but the how graph, so every node takes part, also those without a file.
     - con: >
-          Hundreds of branches below one big branch are a long sitting, and
-          many functions have no question of their own to go by.
+          A repository's pile holds hundreds of branches, up to 1,665,
+          which is a long sitting, and many functions have no question
+          of their own to go by.
     - con: >
           Shows where a reader would grow a branch, not whether the
           code's lines are right.
@@ -264,7 +269,8 @@ iacs_review_tree_builder:
 
 iacs_review_pile:
     - description: >
-          Every branch below the chosen big branch is in the pile, grouped by
+          Every branch below the mission's children is in the one pile
+          of the repository, grouped by
           kind (branches that ask a question, branches without one,
           Python files, other files, classes, functions, variables) and
           sorted by letter within a group, never in the order of the
@@ -273,6 +279,13 @@ iacs_review_pile:
           descriptions. In piles of more than thirty, a switch that
           starts on leaves out the branches whose own parent is not on the
           tree yet; the switch says that a branch can be grown, not where.
+          A focus, chosen above the pile or on a row, narrows the pile
+          to what the graph has under one child of the mission. The
+          focus is a filter and not a view: the whole tree stays, with
+          the other children of the mission closed and their limbs
+          faded in the drawing, the counts stay those of the whole
+          tree, and a branch still grows anywhere. "Start over" takes
+          down the whole tree, or only the branches of the focus.
     - how: How does a player find one branch among hundreds?
     - how_parent: iacs_review_tree_builder
 
@@ -283,7 +296,7 @@ iacs_review_hanging:
           grip or after a long press). On one of the parents recorded
           for the branch, the branch grows. Anywhere else the page says how far the recorded
           parent is (further out, back toward the trunk, a neighbour,
-          elsewhere on the big branch; or in shorthand as steps toward
+          elsewhere on the tree; or in shorthand as steps toward
           and away from the trunk, d = 2 (↓1 ↑1)) and never where, and
           offers "I'd grow it here", which grows the branch on the
           pressed one as a move of the player's, and "Show me",
@@ -295,16 +308,34 @@ iacs_review_hanging:
           note if wanted. The drawing keeps its layout until
           "Rerender". "Your changes" lists every move, wording and flag
           with an undo, and "Copy all" gives one line of text a change,
-          with the full name of the entity. Progress and changes are
-          kept in the browser per big branch and branch, so a branch
-          whose question or parent changes comes back to the pile and
-          the player's changes to it are dropped. What was grown on such
-          a branch is kept as it was, with the player's changes there:
-          the branch lies in the pile as a transplant, what it carries
-          waits off the tree and out of the pile, and growing the
-          transplant again brings all of that back at once.
+          with the full name of the entity. The children of the
+          mission move and take moves like any other branch.
     - how: How does a player grow, move, reword or flag a branch?
     - how_parent: iacs_review_tree_builder
+
+iacs_review_kept_progress:
+    - description: >
+          Progress and changes are kept in the browser, one bag for
+          each repository (for a review, each repository and ref), by
+          branch and a hash of what the graph says of the branch. A
+          branch whose question or parent changes comes back to the
+          pile, and the player's change to it is set aside with its
+          date, listed under "Your changes" until dismissed, never
+          dropped. What was grown on such a branch is kept as it was:
+          the branch lies in the pile as a transplant, what it carries
+          waits off the tree and out of the pile, and growing the
+          transplant again brings all of that back at once. Progress
+          that an earlier version of the page kept for each child of
+          the mission is merged when the page loads: places, moves,
+          wordings, flags with notes, a wording still being typed and
+          what was set aside are joined by branch, a branch kept in two
+          bags keeps its first place and takes a wording or flag from
+          whichever bag has one, and the earlier bags stay in the
+          browser under "old". Nothing is written back when the merge
+          fails.
+    - source_file: static/tree_builder.html
+    - how: How does a sitting survive a reload, a change of the graph and a change of the page?
+    - how_parent: iacs_review_hanging
 
 iacs_review_delta_builder:
     - description: >
@@ -312,8 +343,8 @@ iacs_review_delta_builder:
           (review.html of scripts/build_treehouse.py --both, 2026-12-30)
           and not yet judged by play: the review builder, the tree
           builder turned to code review. The tree stands as it was at a
-          git ref, by default origin/main. The piles hold only the
-          branches that differ since: new, moved to another parent,
+          git ref, by default origin/main. The pile of a repository
+          holds only the branches that differ since: new, moved to another parent,
           reworded in the question, described anew, or changed in the
           branch's own lines of code, each with its reasons as tags and
           its diff. A class or a file owns only the lines outside the
@@ -321,9 +352,10 @@ iacs_review_delta_builder:
           grows unchanged below a changed branch comes along when that
           branch is grown. A moved branch leaves a faded row and a dashed
           twig where it grew before. Branches that left the tree are
-          listed with the lines that went and ticked as seen. The
-          review is done when every pile is empty and every gone branch
-          is ticked. The how tree of the ref is built apart
+          listed once for the repository, below the tree, with the
+          lines that went, and ticked as seen. The review of a
+          repository is done when its pile is empty and every gone
+          branch is ticked. The how tree of the ref is built apart
           (story-simulator's scripts/build_how_graph.sh --at) and
           handed to the build.
     - pro: Each change is read at the question the change answers, the way iacs_review_change_map shows changes, and placing a change shows whether the reader knows what the change is for.
@@ -338,14 +370,18 @@ iacs_review_delta_builder:
 
 iacs_review_winter_tree:
     - description: >
-          The page of the game. The tree under the chosen big branch
-          shows twice: as nested rows that open and close, where branches
+          The page of the game. The whole tree of the chosen
+          repository shows twice: as nested rows that open and close, where branches
           are grown and each row starts with a mark of its kind
           (question, file, class, function, variable), and as a drawing of a leafless tree in which every
           branch on the tree is a limb of its own and every tip ends in a
-          bud. The drawing is laid out once from the whole big branch, so
-          nothing moves as branches go up. Pressing a limb finds its row,
+          bud. The drawing is laid out once from the whole tree, so
+          nothing moves as branches go up, and wood is drawn thinner in
+          a tree of more than 500 limbs. Pressing a limb finds its row,
           and holding or reading a row marks its path in the drawing.
+          Rows stay on the page from one press to the next and only
+          those a press changed are made again; in a tree of more than
+          250 rows, a row out of view is neither laid out nor painted.
           The pile is beside the tree on a wide screen and a sheet at
           the bottom of a narrow one. With the trunk at the bottom, the
           default, the rows grow upward as the drawing does. Settings

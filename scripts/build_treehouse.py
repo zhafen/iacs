@@ -284,7 +284,7 @@ def tree_branches(nodes: dict, mission: str, stop: set[str]) -> list[str]:
 
     Components
     ----------
-    - how: How is everything below a mission gathered as the branches of one tree?
+    - how: How is everything below a mission gathered into one pile?
     - how_parent: scripts.build_treehouse.build_tree_data
     """
     found, todo = set(), [mission]
@@ -346,7 +346,7 @@ def build_tree_data(how: dict, repos: list[Path]) -> dict:
 
     Components
     ----------
-    - how: How is the how tree made into one pile of branches to grow back for each repository?
+    - how: How is the how graph made into one pile to grow back for each repository?
     - how_parent: iacs_review_tree_builder
     """
     nodes, root = how["nodes"], how["root"]
