@@ -177,7 +177,7 @@ figure { margin: 0; }
 .prow { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .prow:empty { display: none; }
 #heldacts { display: contents; }
-.sheetbtn { flex: 1 1 150px; min-height: 44px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--wood); background: var(--wood); color: #fff7e8; font-weight: 650; }
+.sheetbtn { flex: 1 1 100px; min-height: 44px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--wood); background: var(--wood); color: #fff7e8; font-weight: 650; }
 .acts.fix { min-height: 44px; }
 .sign.target { border-style: dashed; border-color: var(--go); cursor: copy; }
 .pbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 14px 12px; overscroll-behavior: contain; }
@@ -304,7 +304,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catc
 let view, states, st = null, held = null, detail = null, byHand = null, open = new Set(), fresh = null, wrongAt = null, asking = false;
 let sheet = false, filter = "", readyOnly = false, grpOpen = {}, grpShown = {}, message = { text: "", cls: "" };
 // What the player set up at each big branch stays for the sitting: which groups of the pile are open, how far each is shown, where the pile was scrolled to.
-const UI = new Map(); let ui = null, heldMore = false, wasSheet = false, lastKey = null, fOpen = {};
+const UI = new Map(); let room = 0, ui = null, heldMore = false, wasSheet = false, lastKey = null, fOpen = {};
 function say(text, cls) { message = { text, cls: cls || "" }; }
 
 // What is known of one big branch: its pieces, each piece's recorded parents on this branch, and where the player hung what.
@@ -348,7 +348,7 @@ function pickRepo(name) {
 }
 function pickLimb(id) {
   st = id ? states.get(id) : null; saved.limb[view.name] = id || null;
-  held = null; detail = null; byHand = null; fresh = null; wrongAt = null; asking = false; sheet = false; wasSheet = false; filter = ""; fOpen = {}; heldMore = false;
+  held = null; detail = null; byHand = null; fresh = null; wrongAt = null; asking = false; sheet = false; wasSheet = false; room = 0; filter = ""; fOpen = {}; heldMore = false;
   $("filter").value = ""; open = new Set();
   if (st) {
     if (!UI.has(st.key)) {   // a group starts open when the pile is small enough to read at a glance; after that only the player opens and closes
@@ -547,7 +547,7 @@ function renderPile() {
   const unhung = sortedPile().filter(x => !st.at.has(x.id)), ready = new Set(unhung.filter(x => isReady(x.id)).map(x => x.id));
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const seen = unhung.filter(x => (!readyOnly || ready.has(x.id)) && words.every(w => x.hay.includes(w)));
-  $("sheetbtn").textContent = sheet ? "Close the pile" : held ? `Open the pile · ${unhung.length} left` : `Open the pile · ${plural(unhung.length, "piece")} left`;
+  $("sheetbtn").textContent = sheet ? "Close the pile" : held && entry(held).t.length >= 3 ? `The pile · ${unhung.length} left` : held ? `Open the pile · ${unhung.length} left` : `Open the pile · ${plural(unhung.length, "piece")} left`;
   $("sheetbtn").setAttribute("aria-expanded", sheet); $("pile").classList.toggle("open", sheet);
   $("ready").checked = readyOnly; $("readylabel").textContent = `Only pieces whose branch is on the tree (${ready.size} of ${unhung.length})`;
   let g = "";
@@ -618,9 +618,11 @@ const fewer = () => { for (const k of Object.keys(grpShown)) delete grpShown[k];
 $("filter").addEventListener("input", ev => { filter = ev.target.value; if (!filter.trim()) fOpen = {}; fewer(); renderPile(); });
 $("ready").addEventListener("change", ev => { readyOnly = ui.readyOnly = ev.target.checked; fewer(); renderPile(); });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && sheet) { setSheet(false); render(); $("sheetbtn").focus(); } });
-// Keep the last rows clear of the pile, which stays at the bottom of a narrow window.
+// Keep the last rows clear of the pile, which stays at the bottom of a narrow window. The room made for it only grows while a big branch
+// is open: taking it back when the held piece goes would pull the end of the page down under the player's finger.
 if (window.ResizeObserver) new ResizeObserver(() => { const p = $("pile"), fixed = !p.hidden && getComputedStyle(p).position === "fixed";
-  document.body.style.paddingBottom = fixed ? $("phead").offsetHeight + 16 + "px" : "";
+  room = fixed ? Math.max(room, $("phead").offsetHeight + 16) : 0;
+  document.body.style.paddingBottom = fixed ? room + "px" : "";
   document.documentElement.style.scrollPaddingBottom = fixed ? $("phead").offsetHeight + 12 + "px" : ""; }).observe($("phead"));
 
 if (D.repos.length) { pickRepo(saved.repo); render(); }
