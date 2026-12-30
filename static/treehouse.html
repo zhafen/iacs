@@ -1,2 +1,472 @@
 <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Treehouse builder</title>
+<meta name="claude:search" content="A small game for getting to know a codebase. The how graph of the code is a tree to climb, and every Python file is a blueprint drawn from the outline of its own text. The player builds each file's house on the branch whose question the file answers, and is told how far off a wrong spot is. Progress is kept in the browser, with honest counts of first tries, later tries and answers that were shown.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  color-scheme: light dark;
+  --sky-top: light-dark(#cfe8f3, #0f1d27);
+  --sky-low: light-dark(#f4ecd8, #1d2620);
+  --ink: light-dark(#2b2118, #efe6d6);
+  --soft: light-dark(#6a5846, #b9a98f);
+  --wood: light-dark(#8a5a35, #6f4b30);
+  --wood-deep: light-dark(#5e3b21, #4a3120);
+  --wood-light: light-dark(#b98a5a, #8d6646);
+  --plank: light-dark(#fbf3e2, #2a221a);
+  --plank-edge: light-dark(#c9a877, #5d4832);
+  --leaf: light-dark(#4f8a3c, #5f9d4a);
+  --leaf-pale: light-dark(#86b866, #3f6f37);
+  --go: light-dark(#2f6b2a, #8fd07a);
+  --go-ink: light-dark(#ffffff, #10240d);
+  --warn: light-dark(#9a3412, #f0a37e);
+  --paper: #1d4f91;
+  --paper-line: #cfe3ff;
+  --roof-first: light-dark(#b8442c, #d9644a);
+  --roof-later: light-dark(#c98a1b, #e0a63c);
+  --roof-shown: light-dark(#7c8fa3, #8fa2b6);
+  --roof-old: light-dark(#6b7a5a, #7d8c6b);
+  --wall: light-dark(#f1dcb4, #cdb48a);
+  --timber: light-dark(#7a5230, #5b3d24);
+  --focus: light-dark(#0b57d0, #9cc2ff);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: linear-gradient(var(--sky-top), var(--sky-low) 70vh) fixed, var(--sky-low); min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 0 14px; }
+
+header.top { padding: 18px 0 6px; }
+header.top h1 { font: 700 clamp(26px, 6vw, 38px)/1.1 var(--serif); margin: 0; letter-spacing: -.01em; }
+header.top h1 svg { vertical-align: -6px; margin-right: 6px; }
+header.top p { margin: 6px 0 0; color: var(--soft); max-width: 60ch; }
+.repos { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.repos button { min-height: 44px; padding: 6px 16px; border-radius: 22px; border: 2px solid var(--plank-edge);
+  background: var(--plank); font-weight: 600; }
+.repos button[aria-pressed=true] { background: var(--wood); border-color: var(--wood-deep); color: #fff7e8; }
+.repos small { font-weight: 400; opacity: .85; margin-left: 6px; }
+.tally { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--soft); }
+.tally b { color: var(--ink); font-size: 16px; }
+.tally i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+details.help { margin: 10px 0 0; font-size: 15px; }
+details.help summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--soft);
+  text-decoration: underline; text-underline-offset: 3px; }
+details.help ul { margin: 0 0 8px; padding-left: 20px; max-width: 68ch; }
+details.help li { margin: 4px 0; }
+.plain { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1.5px solid var(--plank-edge); background: var(--plank); }
+
+nav.path { margin: 12px 0 0; }
+nav.path ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; font-size: 14px; }
+nav.path li { display: flex; align-items: center; }
+nav.path li + li::before { content: "›"; margin: 0 2px; color: var(--soft); }
+nav.path button { min-height: 44px; padding: 4px 8px; border: 0; background: none; text-decoration: underline;
+  text-underline-offset: 3px; text-align: left; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav.path [aria-current] { padding: 4px 8px; font-weight: 600; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- the tree ---- */
+.tree { position: relative; z-index: 0; margin: 8px 0 0; }
+.trunk { position: absolute; top: 40px; bottom: 0; left: 8px; width: 22px; border-radius: 9px 9px 3px 3px;
+  background: repeating-linear-gradient(178deg, transparent 0 13px, rgb(0 0 0 / .13) 13px 15px),
+              linear-gradient(90deg, var(--wood-deep), var(--wood) 35%, var(--wood-light) 62%, var(--wood) 85%, var(--wood-deep)); }
+.sign { position: relative; background: var(--plank); border: 2px solid var(--plank-edge); border-radius: 12px;
+  padding: 14px 16px 12px; box-shadow: 0 2px 0 var(--plank-edge), 0 8px 18px rgb(0 0 0 / .12); }
+.here { margin: 0 0 22px 0; border-color: var(--wood); box-shadow: 0 3px 0 var(--wood), 0 10px 22px rgb(0 0 0 / .16); }
+.here::before, .here::after { content: ""; position: absolute; top: 5px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--wood-deep); opacity: .7; }
+.here::before { left: 5px; } .here::after { right: 5px; }
+.kicker { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 3px; padding: 0 8px; }
+.sign .kicker { padding: 0; }
+.sign h2, .sign h3 { font-family: var(--serif); margin: 0; line-height: 1.22; text-wrap: balance; overflow-wrap: anywhere; }
+.sign h2 { font-size: clamp(21px, 4.6vw, 27px); }
+.sign h3 { font-size: 18.5px; }
+.ename { font: 12.5px/1.3 var(--mono); color: var(--soft); margin: 4px 0 0; overflow-wrap: anywhere; }
+.desc { margin: 8px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.branch .desc { color: var(--soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.acts .info { font-size: 13.5px; color: var(--soft); margin-right: auto; }
+.build, .climb { min-height: 44px; padding: 6px 14px; border-radius: 10px; font-weight: 650; }
+.build { background: var(--go); color: var(--go-ink); border: 2px solid transparent; }
+.build[disabled] { background: none; color: var(--soft); border: 2px dashed var(--plank-edge); cursor: default; font-weight: 500; }
+.climb { background: none; border: 2px solid var(--wood); }
+.climb:hover, .plain:hover, nav.path button:hover { background: rgb(128 96 64 / .14); }
+
+.branches { list-style: none; margin: 0; padding: 0 0 0 58px; display: grid; gap: 18px; }
+.branch { position: relative; min-width: 0; }
+.limb { position: absolute; top: 2px; left: -46px; width: 52px; height: 64px; overflow: visible; pointer-events: none; }
+.limb path { fill: none; stroke: var(--wood); stroke-width: 9; stroke-linecap: round; }
+.limb ellipse { fill: var(--leaf); } .limb ellipse.b { fill: var(--leaf-pale); }
+.tuft { position: absolute; right: -6px; top: -13px; width: 54px; height: 30px; pointer-events: none; }
+.tuft ellipse { fill: var(--leaf); } .tuft ellipse.b { fill: var(--leaf-pale); }
+.branch.wrong .sign { animation: shake .4s; }
+@keyframes shake { 20% { transform: translateX(-6px) rotate(-.6deg); } 50% { transform: translateX(5px) rotate(.5deg); } 80% { transform: translateX(-3px); } }
+.empty { margin: 0 0 0 58px; color: var(--soft); font-style: italic; }
+.ground { position: relative; margin: 22px 0 0; padding: 12px 0 16px 58px; min-height: 72px; }
+.ground::before { content: ""; position: absolute; inset: 0 -14px; z-index: -1; border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+  background: radial-gradient(ellipse at 50% 100%, light-dark(rgb(96 140 72 / .5), rgb(70 110 58 / .5)), transparent 70%); }
+.ground .climb { background: var(--plank); }
+
+.houses { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; margin: 10px 0 0; padding: 0 4px;
+  border-bottom: 5px solid var(--wood); border-radius: 0 0 3px 3px; }
+.house { min-width: 44px; min-height: 44px; padding: 2px 4px 0; border: 0; background: none; display: flex; align-items: flex-end;
+  justify-content: center; border-radius: 6px; }
+.house:hover { background: rgb(128 96 64 / .16); }
+.house svg { display: block; }
+.house .wall { fill: var(--wall); stroke: var(--timber); stroke-width: 1; }
+.house .text { fill: var(--timber); }
+.house.first .roof { fill: var(--roof-first); } .house.later .roof { fill: var(--roof-later); }
+.house.shown .roof { fill: var(--roof-shown); } .house.shown .wall { stroke-dasharray: 3 2; }
+.house.old .roof { fill: var(--roof-old); } .house.old { opacity: .8; }
+.house.new svg { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); transform-origin: 50% 100%; }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } }
+
+/* ---- the workbench ---- */
+.bench { position: sticky; bottom: 0; z-index: 5; margin-top: 10px; color: #fff3df;
+  background: repeating-linear-gradient(90deg, transparent 0 139px, rgb(0 0 0 / .18) 139px 141px),
+              linear-gradient(#7a5031, #5a391f); border-top: 3px solid #3d2714; box-shadow: 0 -6px 18px rgb(0 0 0 / .25); }
+.bench .wrap { padding-top: 8px; padding-bottom: 10px; }
+.say { margin: 0; font-size: 15px; min-height: 22px; }
+.say b { font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; }
+.say.miss { color: #ffd9c2; } .say.hit { color: #d9f5c8; }
+.heldrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; margin: 2px 0 0; }
+.heldrow a { min-height: 44px; display: inline-flex; align-items: center; }
+.bench .plain { background: #fbf3e2; color: #2b2118; border-color: #2b2118; font-weight: 650; }
+.bench :focus-visible { outline-color: #ffe9a8; }
+.cards { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 4px; margin: 4px 0 0; list-style: none; scrollbar-width: thin; }
+.cards li { flex: 0 0 auto; }
+.bp { width: 86px; min-height: 44px; padding: 5px 5px 4px; border-radius: 8px; border: 2px solid #12335f; background: var(--paper);
+  color: #eaf2ff; display: block; text-align: center; transition: transform .15s; }
+.bp svg { display: block; margin: 0 auto; }
+.bp .grid { stroke: var(--paper-line); stroke-width: .5; opacity: .28; }
+.bp .shape { fill: rgb(207 227 255 / .2); stroke: var(--paper-line); stroke-width: 1.2; stroke-linejoin: round; }
+.bp span { display: block; font: 11.5px/1.25 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp small { display: block; font-size: 11px; opacity: .8; }
+.bp[aria-pressed=true] { transform: translateY(-6px) rotate(-2deg); border-color: #ffe9a8; box-shadow: 0 6px 12px rgb(0 0 0 / .4); }
+.reveal { background: #fbf3e2; color: #2b2118; border-radius: 10px; padding: 10px 12px; margin: 6px 0 2px; max-height: 42vh; overflow: auto; }
+.reveal .kicker { color: #6a5846; padding: 0; }
+.reveal h3 { font: 700 18px/1.25 var(--serif); margin: 2px 0 0; overflow-wrap: anywhere; }
+.reveal .file { font: 13px/1.3 var(--mono); margin: 0; overflow-wrap: anywhere; }
+.reveal p.d { margin: 6px 0 0; font-size: 14.5px; overflow-wrap: anywhere; }
+.reveal .acts { margin: 6px -12px -10px; padding: 4px 12px 8px; position: sticky; bottom: -10px; background: #fbf3e2; border-radius: 0 0 10px 10px; }
+.reveal .plain { background: #fff; }
+.reveal a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.reveal :focus-visible { outline-color: #0b57d0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 700px) {
+  .wrap { padding: 0 24px; }
+  .trunk { left: calc(50% - 13px); width: 26px; }
+  .here { max-width: 640px; margin: 0 auto 26px; }
+  .branches { padding: 0; grid-template-columns: 1fr 1fr; column-gap: 108px; row-gap: 20px; }
+  .branch:nth-child(even) { margin-top: 34px; }
+  .branch:nth-child(odd) .limb { left: auto; right: -62px; transform: scaleX(-1); width: 66px; }
+  .branch:nth-child(even) .limb { left: -62px; width: 66px; }
+  .branch:nth-child(odd) .tuft { right: auto; left: -6px; transform: scaleX(-1); }
+  .empty { margin: 0; text-align: center; padding-top: 4px; }
+  .empty span { background: var(--plank); padding: 4px 12px; border-radius: 12px; position: relative; }
+  .ground { margin-top: 26px; padding: 14px 0 18px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33V17" stroke="var(--wood)" stroke-width="5" stroke-linecap="round"/><ellipse cx="17" cy="12" rx="14" ry="10" fill="var(--leaf)"/><ellipse cx="11" cy="9" rx="7" ry="5" fill="var(--leaf-pale)"/><path d="M11 16l6-6 6 6v6H11z" fill="var(--wall)" stroke="var(--timber)"/><path d="M9.500 16.500l7.500-7.500 7.500 7.500" fill="none" stroke="var(--roof-first)" stroke-width="2.400" stroke-linecap="round"/></svg>Treehouse builder</h1>
+    <p>Every file is a blueprint. Every branch asks a question. Build each file's house on the branch whose question the file answers.</p>
+    <ul class="repos" id="repos" aria-label="Repository"></ul>
+    <p class="tally" id="tally"></p>
+    <details class="help">
+      <summary>How to play</summary>
+      <ul>
+        <li>Pick a blueprint from the workbench at the bottom, and open the file if the name alone doesn't say enough.</li>
+        <li>Climb the tree: every branch is a "How …?" question, and its twigs are the questions that answer it.</li>
+        <li>Press <b>Build here</b> on the branch the file belongs to. A wrong spot tells how far off it is, never the answer. After three misses, <b>Show me</b> builds the house for you, and counts as shown.</li>
+        <li>The right spot is the parent recorded in the code. When your spot seems better than the recorded one, the code's record may be what needs fixing.</li>
+        <li>Progress stays in this browser. A file that changes loses its house and comes back as a blueprint.</li>
+      </ul>
+      <p id="reset"></p>
+    </details>
+  </header>
+  <main id="scene" aria-label="The tree"></main>
+</div>
+<section class="bench" id="bench" aria-label="Workbench"><div class="wrap">
+  <p class="say" id="say" role="status" aria-live="polite"></p>
+  <div id="held"></div>
+  <ul class="cards" id="cards" aria-label="Blueprints of this round"></ul>
+</div></section>
+
 <script type="application/json" id="data">/*DATA*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent), N = D.nodes;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? u : "";
+const pretty = s => String(s || "").replace(/_/g, " ");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const ROUND = 6, KEY = "treehouse-builder.v1";
+
+// ---- saved progress: one entry per file and outline, so a changed file comes back unplaced ----
+let saved = { v: {}, repo: null }, memoryOnly = false;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s.v === "object" && s.v) saved = { v: s.v, repo: s.repo || null }; }
+catch (e) { memoryOnly = true; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { memoryOnly = true; } }
+const keyOf = p => p.file + "#" + p.hash;
+const entry = p => saved.v[keyOf(p)] || (saved.v[keyOf(p)] = { tried: [] });
+const placed = p => { const e = saved.v[keyOf(p)]; return e && e.at && N[e.at] && ["first", "later", "shown"].includes(e.how) ? e : null; };
+
+// ---- state of the sitting ----
+let repo, view, pieces, up, big, path, held = null, tray = [], panel = null, fresh = null, wrongAt = null, asking = false;
+let message = { text: "", cls: "" };
+
+function visible(id) { return N[id] && (N[id].repo === view.name || view.extraSet.has(id)); }
+const kids = id => N[id].children.filter(visible);
+const isHouse = id => N[id].kind === "module" && !kids(id).length;   // a file that was never handed out
+const twigs = id => kids(id).filter(c => !isHouse(c));
+const shortFile = f => f.slice(f.indexOf("/") + 1);
+
+function pickRepo(name) {
+  view = D.repos.find(r => r.name === name) || D.repos[0];
+  view.extraSet = new Set(view.extra);
+  repo = view.name; saved.repo = repo;
+  pieces = D.pieces.filter(p => p.repo === repo);
+  up = new Map([[view.root, []]]); big = new Map([[view.root, new Set()]]);
+  const walk = (id, limb) => { for (const c of kids(id)) {
+    const first = !up.has(c); if (first) { up.set(c, []); big.set(c, new Set()); }
+    if (!up.get(c).includes(id)) up.get(c).push(id);
+    const l = limb || c, had = big.get(c).has(l); big.get(c).add(l);
+    if (first || !had) walk(c, l); } };
+  walk(view.root, null);
+  for (const p of pieces) p.at = p.spots.filter(s => up.has(s));
+  pieces = pieces.filter(p => p.at.length);
+  path = [view.root]; held = null; panel = null; fresh = null; wrongAt = null; asking = false;
+  deal(); say(tray.length ? "Pick up a blueprint to start." : "");
+}
+const unplaced = () => pieces.filter(p => !placed(p));
+function deal() { tray = unplaced().sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file)).slice(0, ROUND); }
+function say(text, cls) { message = { text, cls: cls || "" }; }
+
+function above(id) { const seen = new Set(), todo = [...(up.get(id) || [])];
+  while (todo.length) { const n = todo.pop(); if (!seen.has(n)) { seen.add(n); todo.push(...(up.get(n) || [])); } } return seen; }
+function routeTo(id) { const back = [id]; let n = id;   // any way down from the root, by first recorded parents
+  while (n !== view.root) { n = up.get(n)[0]; back.unshift(n); } return back; }
+
+// How far off a wrong spot is, as words that don't give the answer away.
+function judge(at, p) {
+  const mine = above(at), rank = { under: 0, over: 1, twig: 2, limb: 3, far: 4 }; let best = "far";
+  for (const s of p.at) {
+    const theirs = above(s);
+    const how = theirs.has(at) ? "under" : mine.has(s) ? "over"
+      : (up.get(s) || []).some(x => (up.get(at) || []).includes(x)) ? "twig"
+      : [...big.get(s)].some(l => big.get(at).has(l)) ? "limb" : "far";
+    if (rank[how] < rank[best]) best = how;
+  }
+  return best;
+}
+const VERDICT = {
+  under: at => at === view.root ? "Everything hangs on the trunk somewhere. Climb out onto a branch." : "Right direction, not far enough. The spot is further out along this branch.",
+  over: () => "Too far out. The spot is back toward the trunk, on the way to this twig.",
+  twig: () => "Close. Right branch, wrong twig: the spot is a neighbour of this one.",
+  limb: () => "Right big branch, wrong twig. The spot is elsewhere on this side of the tree.",
+  far: () => "A different part of the tree altogether. Try another big branch.",
+};
+
+function build(at) {
+  const p = held; if (!p || placed(p)) return;
+  const e = entry(p);
+  if (p.at.includes(at)) {
+    e.at = at; e.how = e.tried.length ? "later" : "first";
+    finish(p, e.how === "first" ? "Built, first try." : `Built, after ${plural(e.tried.length, "miss", "misses")}.`);
+  } else if (!e.tried.includes(at)) {
+    e.tried.push(at); wrongAt = at;
+    say(`Not here. ${VERDICT[judge(at, p)](at)}` + (e.tried.length >= 3 ? " Three misses: “Show me” is there when wanted." : ""), "miss");
+  }
+  save(); render("build:" + at);
+}
+function showMe() {
+  const p = held; if (!p) return;
+  const e = entry(p); e.at = p.at[0]; e.how = "shown";
+  path = routeTo(e.at);
+  finish(p, "Shown, not earned. Here is where the file hangs.");
+  save(); render("panel"); scrollToNode(e.at);
+}
+function finish(p, text) { tray = tray.filter(x => x !== p); held = null; panel = p; fresh = p; say(text, "hit"); }
+
+// ---- drawing ----
+function outline(shape, w, h, x0, y0) {   // the file's text as an outline: one slice per run of lines, as wide as its longest line
+  const n = shape.length, sh = h / n; let d = `M${x0} ${y0}`;
+  shape.forEach((len, i) => { const x = (x0 + Math.max(1.5, w * Math.min(1, len / 100))).toFixed(1);
+    d += `L${x} ${(y0 + i * sh).toFixed(1)}L${x} ${(y0 + (i + 1) * sh).toFixed(1)}`; });
+  return d + `L${x0} ${y0 + h}Z`;
+}
+function houseSvg(shape, lines) {
+  const w = 30, h = Math.round(Math.max(14, Math.min(48, 8 + Math.sqrt(lines) * 1.5))), roof = 11;
+  return `<svg width="${w + 8}" height="${h + roof + 1}" viewBox="0 0 ${w + 8} ${h + roof + 1}" aria-hidden="true">` +
+    `<rect class="wall" x="4" y="${roof}" width="${w}" height="${h}"/><path class="text" d="${outline(shape, w - 4, h - 3, 6, roof + 2)}"/>` +
+    `<path class="roof" d="M0 ${roof + 1}L${w / 2 + 4} 0L${w + 8} ${roof + 1}Z"/></svg>`;
+}
+function house(cls, shape, lines, label, attrs) {
+  return `<button class="house ${cls}" ${attrs} title="${esc(label)}"><span class="sr">${esc(label)}</span>${houseSvg(shape, lines)}</button>`;
+}
+function blueprintSvg(p, most) {
+  const W = 70, H = 62, h = 12 + (H - 16) * Math.sqrt(p.lines / most); let grid = "";
+  for (let x = 10; x < W; x += 10) grid += `M${x} 0V${H}`;
+  for (let y = 10; y < H; y += 10) grid += `M0 ${y}H${W}`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="grid" d="${grid}"/>` +
+    `<path class="shape" d="${outline(p.shape, 38, h, 16, H - 4 - h)}"/></svg>`;
+}
+const LIMB = `<svg class="limb" viewBox="0 0 52 64" aria-hidden="true"><path d="M0 46C16 44 30 34 50 26"/><ellipse cx="22" cy="29" rx="10" ry="5" transform="rotate(-28 22 29)"/><ellipse class="b" cx="33" cy="42" rx="8" ry="4" transform="rotate(18 33 42)"/></svg>`;
+const TUFT = `<svg class="tuft" viewBox="0 0 54 30" aria-hidden="true"><ellipse cx="18" cy="17" rx="15" ry="8" transform="rotate(-16 18 17)"/><ellipse class="b" cx="36" cy="14" rx="14" ry="7" transform="rotate(14 36 14)"/><ellipse cx="29" cy="21" rx="9" ry="5"/></svg>`;
+
+function housesAt(id) {
+  const out = [];
+  for (const c of kids(id)) if (isHouse(c) && N[c].shape)
+    out.push(house("old", N[c].shape, N[c].lines, `${N[c].location}, built already`, `data-old="${esc(c)}"`));
+  for (const p of pieces) { const e = placed(p); if (e && e.at === id)
+    out.push(house(e.how + (p === fresh ? " new" : ""), p.shape, p.lines, `${shortFile(p.file)}, ${HOW[e.how]}`, `data-piece="${esc(p.file)}" data-fk="house:${esc(p.file)}"`)); }
+  return out.length ? `<div class="houses">${out.join("")}</div>` : "";
+}
+const HOW = { first: "built first try", later: "built after misses", shown: "shown, not earned" };
+function countBelow(id) {   // houses the player built further out than this branch
+  const seen = new Set(), todo = [...kids(id)]; let n = 0;
+  while (todo.length) { const c = todo.pop(); if (!seen.has(c)) { seen.add(c); todo.push(...kids(c)); } }
+  for (const p of pieces) { const e = placed(p); if (e && seen.has(e.at)) n++; }
+  return n;
+}
+function label(id) {
+  const n = N[id], q = n.question, kind = n.kind;
+  const where = kind === "concept" ? "" : kind === "file" ? `stands for ${n.location || "files"}`
+    : kind === "module" ? `${n.location}, built already` : `${kind} in ${String(n.location || "").split("::")[0]}`;
+  return { title: q || pretty(n.name), name: q ? n.name : "", where };
+}
+function signBody(id, tag) {
+  const n = N[id], l = label(id);
+  return (l.where ? `<p class="kicker">${esc(l.where)}</p>` : "") + `<${tag} ${tag === "h2" ? 'tabindex="-1" data-fk="here"' : ""}>${esc(l.title)}</${tag}>` +
+    (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.description ? `<p class="desc">${esc(n.description)}</p>` : "") + housesAt(id);
+}
+function buildButton(id) {
+  if (!held) return "";
+  const tried = entry(held).tried.includes(id);
+  return `<button class="build" data-build="${esc(id)}" data-fk="build:${esc(id)}"${tried ? " disabled" : ""}>${tried ? "Tried, not here" : "Build here"}<span class="sr">: ${esc(label(id).title)}</span></button>`;
+}
+function renderScene() {
+  const here = path[path.length - 1], t = twigs(here);
+  let h = `<nav class="path" aria-label="The way up"><ol>`;
+  path.forEach((id, i) => { const text = i === 0 ? repo + " trunk" : pretty(N[id].name);
+    h += i === path.length - 1 ? `<li><span aria-current="location">${esc(text)}</span></li>`
+      : `<li><button data-go="${i}" data-fk="go:${i}" title="${esc(label(id).title)}">${esc(text)}</button></li>`; });
+  h += `</ol></nav><div class="tree"><div class="trunk"></div>`;
+  h += `<section class="sign here"><p class="kicker">${path.length === 1 ? "The trunk: what all of " + esc(repo) + " is for" : "You are on this branch"}</p>` +
+    signBody(here, "h2") + `<div class="acts"><span class="info">${t.length ? plural(t.length, "twig") + " from here" : "A tip: nothing hangs further out"}</span>${buildButton(here)}</div></section>`;
+  if (t.length) {
+    h += `<ol class="branches">`;
+    for (const id of t) {
+      const sub = twigs(id).length, below = countBelow(id), info = [];
+      if (sub) info.push(plural(sub, "twig"));
+      if (below) info.push(plural(below, "house") + " further out");
+      h += `<li class="branch${id === wrongAt ? " wrong" : ""}" data-node="${esc(id)}">${LIMB}<div class="sign">${TUFT}${signBody(id, "h3")}` +
+        `<div class="acts"><span class="info">${esc(info.join(" · "))}</span>${buildButton(id)}` +
+        (sub ? `<button class="climb" data-climb="${esc(id)}" data-fk="climb:${esc(id)}">Climb<span class="sr"> onto ${esc(label(id).title)}</span> ›</button>` : "") +
+        `</div></div></li>`;
+    }
+    h += `</ol>`;
+  }
+  h += `<div class="ground">` + (path.length > 1 ? `<button class="climb" data-go="${path.length - 2}" data-fk="down">‹ Climb back down</button>` : "") + `</div></div>`;
+  $("scene").innerHTML = h;
+}
+function renderTop() {
+  $("repos").innerHTML = D.repos.length < 2 ? "" : D.repos.map(r => {
+    const mine = D.pieces.filter(p => p.repo === r.name), done = mine.filter(placed).length;
+    return `<li><button data-repo="${esc(r.name)}" data-fk="repo:${esc(r.name)}" aria-pressed="${r.name === repo}">${esc(r.name)}<small>${done}/${mine.length}</small></button></li>`; }).join("");
+  const c = { first: 0, later: 0, shown: 0 }; for (const p of pieces) { const e = placed(p); if (e) c[e.how]++; }
+  const done = c.first + c.later + c.shown;
+  $("tally").innerHTML = `<span><b>${done}</b> of ${pieces.length} houses stand</span>` +
+    `<span><i style="background:var(--roof-first)"></i><b>${c.first}</b> first try</span><span><i style="background:var(--roof-later)"></i><b>${c.later}</b> after misses</span>` +
+    `<span><i style="background:var(--roof-shown)"></i><b>${c.shown}</b> shown</span>` +
+    (D.changed ? `<span>Only files changed since ${esc(D.changed)} are handed out.</span>` : "") + (memoryOnly ? `<span>Progress can't be saved in this browser.</span>` : "");
+  $("reset").innerHTML = !done ? "" : asking
+    ? `Take down all ${done} houses of ${esc(repo)}? <button class="plain" data-reset="yes" data-fk="reset">Yes, take them down</button> <button class="plain" data-reset="no">No, keep them</button>`
+    : `<button class="plain" data-reset="ask" data-fk="reset">Start ${esc(repo)} over</button>`;
+}
+function renderBench() {
+  const s = $("say"); s.className = "say " + message.cls;
+  if (s.textContent !== message.text) s.textContent = message.text;
+  let h = "";
+  if (panel) {
+    const p = panel, e = placed(p), url = safeUrl(p.url);
+    h += `<div class="reveal" tabindex="-1" data-fk="panel"><p class="kicker">${esc(e ? HOW[e.how] : "")}</p><p class="file">${esc(p.file)} · ${plural(p.lines, "line")}</p>` +
+      `<h3>${esc(p.question || "No question recorded for this file")}</h3>` + (p.description ? `<p class="d">${esc(p.description)}</p>` : "") +
+      `<div class="acts">` + (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the file ↗</a>` : "") +
+      (e && e.at !== path[path.length - 1] && !(up.get(e.at) || []).includes(path[path.length - 1]) ? `<button class="plain" data-visit="${esc(p.file)}">Go to its branch</button>` : "") +
+      `<button class="plain" data-close="1" data-fk="close">Carry on</button></div></div>`;
+  } else if (held) {
+    const e = entry(held), url = safeUrl(held.url);
+    h += `<div class="heldrow"><span>Holding <b>${esc(shortFile(held.file))}</b> · ${plural(held.lines, "line")}` + (e.tried.length ? ` · ${plural(e.tried.length, "miss", "misses")}` : "") + `</span>` +
+      (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Open the file ↗</a>` : "") +
+      (e.tried.length >= 3 ? `<button class="plain" data-show="1" data-fk="show">Show me</button>` : "") + `</div>`;
+  }
+  if (!tray.length && !panel) {
+    const left = unplaced().length;
+    h += left ? `<div class="heldrow"><span>Round done. ${plural(left, "blueprint")} still to place.</span><button class="plain" data-next="1" data-fk="next">Next round</button></div>`
+      : `<div class="heldrow"><span>Every file of ${esc(repo)} has its house. The tree is built.</span></div>`;
+  }
+  $("held").innerHTML = h;
+  const most = Math.max(1, ...pieces.map(p => p.lines));
+  $("cards").innerHTML = tray.map(p => `<li><button class="bp" data-bp="${esc(p.file)}" data-fk="bp:${esc(p.file)}" aria-pressed="${p === held}" title="${esc(p.file)}">` +
+    `${blueprintSvg(p, most)}<span>${esc(p.file.split("/").pop())}</span><small>${p.lines} lines</small></button></li>`).join("");
+  $("cards").hidden = !tray.length;
+}
+function render(focus) {
+  const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null;
+  renderTop(); renderScene(); renderBench();
+  const want = focus || active, el = want && document.querySelector(`[data-fk="${CSS.escape(want)}"]`);
+  if (el && !el.disabled) el.focus({ preventScroll: focus !== "here" });
+  else if (want && want.startsWith("build:")) { const b = document.querySelector(".bp[aria-pressed=true]"); if (b) b.focus({ preventScroll: true }); }
+  fresh = null; wrongAt = null;
+}
+function scrollToNode(id) {
+  const el = document.querySelector(`[data-node="${CSS.escape(id)}"]`) || document.querySelector(".here");
+  if (el) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function climbTo(newPath) { path = newPath; render("here"); const top = $("scene").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 8); }
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset, byFile = f => pieces.find(p => p.file === f);
+  if (d.repo) { pickRepo(d.repo); save(); render(); }
+  else if (d.bp) { const p = byFile(d.bp); held = held === p ? null : p; panel = null;
+    say(held ? (entry(held).tried.length ? "" : "Now climb to the branch whose question this file answers, and build there.") : ""); render(); }
+  else if (d.build) build(d.build);
+  else if (d.climb) climbTo([...path, d.climb]);
+  else if (d.go) climbTo(path.slice(0, +d.go + 1));
+  else if (d.show) showMe();
+  else if (d.next) { deal(); say(""); render(); const f = document.querySelector(".bp"); if (f) f.focus(); }
+  else if (d.close) { panel = null; say(""); render(); const f = document.querySelector(".bp, [data-next]"); if (f) f.focus({ preventScroll: true }); }
+  else if (d.piece) { panel = byFile(d.piece); held = null; say(""); render("panel"); }
+  else if (d.visit) { const e = placed(byFile(d.visit)); path = routeTo(e.at); fresh = byFile(d.visit); render("panel"); scrollToNode(e.at); }
+  else if (d.old) say(`${N[d.old].location} was not handed out: this house stood already.`), render();
+  else if (d.reset) {
+    if (d.reset === "yes") { for (const p of pieces) delete saved.v[keyOf(p)]; save(); asking = false; pickRepo(repo); }
+    else asking = d.reset === "ask";
+    render("reset");
+  }
+});
+// Keep the last branches clear of the workbench, which stays at the bottom of the window.
+if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.scrollPaddingBottom = $("bench").offsetHeight + 12 + "px").observe($("bench"));
+
+if (D.repos.length) { pickRepo(saved.repo); render(); }
+else $("scene").innerHTML = `<p class="desc">No blueprints: none of the files to hand out is recorded in the how tree.</p>`;
+</script>
+</body>
+</html>

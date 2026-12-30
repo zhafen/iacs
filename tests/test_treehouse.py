@@ -90,6 +90,16 @@ def test_every_module_of_the_repository_is_a_piece(repo):
     assert "url" not in pieces["demo/pkg/helpers.py"]
 
 
+def test_descriptions_are_cut_to_a_short_first_paragraph(repo):
+    how = _how()
+    how["nodes"]["core"]["description"] = "What core\nis for.\n\nUsage notes nobody needs on a sign."
+    how["nodes"]["engine"]["description"] = "word " * 400
+    data = treehouse.build_data(how, [repo])
+    assert _by_file(data)["demo/pkg/core.py"]["description"] == "What core is for."
+    assert len(data["nodes"]["engine"]["description"]) <= treehouse.MAX_TEXT + 2
+    assert data["nodes"]["engine"]["description"].endswith(" …")
+
+
 def test_a_module_whose_file_is_missing_is_not_a_piece(repo):
     (repo / "pkg/helpers.py").unlink()
     assert "demo/pkg/helpers.py" not in _by_file(treehouse.build_data(_how(), [repo]))

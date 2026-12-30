@@ -29,7 +29,7 @@ from pathlib import Path
 TEMPLATE = Path(__file__).resolve().parents[1] / "static" / "treehouse.html"
 SLICES = 48  # most slices in one silhouette
 CODE_KINDS = {"function", "class", "variable", "call"}
-MAX_TEXT = 700  # longest description put in the page, in characters
+MAX_TEXT = 420  # longest description put in the page, in characters; only a first paragraph is used
 
 
 def silhouette(path: Path) -> tuple[int, list[int]]:
@@ -95,7 +95,7 @@ def find_pieces(nodes: dict, repos: list[Path], only: dict[str, set[str]] | None
 
 
 def _clip(text: str | None) -> str:
-    text = " ".join((text or "").split())
+    text = " ".join((text or "").strip().split("\n\n")[0].split())  # the first paragraph says what the thing is
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT].rsplit(" ", 1)[0] + " …"
 
 
