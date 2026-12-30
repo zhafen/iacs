@@ -24,8 +24,8 @@
   --go-ink: light-dark(#ffffff, #2a1209);
   --warn: light-dark(#9a3412, #f0a37e);
   --wait: light-dark(#3d5a80, #a9c4e6);
-  --first: light-dark(#b8442c, #d9644a);
-  --later: light-dark(#c98a1b, #e0a63c);
+  --first: light-dark(#a87400, #f0c04a);
+  --later: light-dark(#a4533a, #d98268);
   --shown: light-dark(#7c8fa3, #8fa2b6);
   --focus: light-dark(#0b57d0, #9cc2ff);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -111,24 +111,28 @@ figure { margin: 0; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 6px; }
 .tools h3 { font: 700 19px/1.2 var(--serif); margin: 0 auto 0 0; }
 .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
-.tree ul { margin-left: 12px; padding-left: 10px; border-left: 4px solid var(--wood); border-radius: 0 0 0 10px; }
-.tree ul ul { border-left-width: 3px; border-color: var(--wood-light); }
-.tree ul ul ul ul { border-left-width: 2px; }
+/* Each level steps in, up to a few levels; further out the rows stay in line and the number under the twig tells the level. */
+.tree ul { margin-left: 0; padding-left: 5px; border-left: 3px solid var(--wood); border-radius: 0 0 0 8px; }
+.tree ul ul { border-color: var(--wood-light); }
+.dp { display: none; font: 600 11px/1 var(--mono); color: var(--soft); }
 .tree li { margin: 5px 0 0; min-width: 0; }
 .line { display: flex; align-items: stretch; gap: 2px; min-width: 0; border-radius: 10px; background: var(--row); border: 1.5px solid var(--plank-edge); }
 .line.root { border-color: var(--wood); border-width: 2px; }
-.tw { flex: 0 0 40px; min-height: 44px; border: 0; background: none; border-radius: 9px 0 0 9px; font-size: 15px; color: var(--soft); }
+.tw { flex: 0 0 40px; min-height: 44px; border: 0; background: none; border-radius: 9px 0 0 9px; font-size: 15px; color: var(--soft); padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .tw:hover, .nd:hover { background: rgb(128 96 64 / .14); }
-.bud { flex: 0 0 40px; display: flex; align-items: center; justify-content: center; }
+.bud { flex: 0 0 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .bud i, .pc .cue { width: 9px; height: 12px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: var(--wood-light); display: block; }
 .line.f .bud i { background: var(--first); } .line.l .bud i { background: var(--later); } .line.s .bud i { background: var(--shown); }
-.nd { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; border: 0; background: none; padding: 6px 8px 6px 2px; border-radius: 0 9px 9px 0; display: block; }
+.nd { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; border: 0; background: none; padding: 6px 6px 6px 2px; border-radius: 0 9px 9px 0;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.tx { display: block; min-width: 0; align-self: stretch; }
 .t { display: block; font-weight: 600; line-height: 1.28; overflow-wrap: anywhere; }
 .t.code { font: 600 14.5px/1.3 var(--mono); }
 .m { display: block; font: 12px/1.35 var(--mono); color: var(--soft); overflow-wrap: anywhere; margin-top: 1px; }
-.lack { flex: 0 0 auto; align-self: center; font-size: 12.5px; white-space: nowrap; padding: 2px 8px; margin-right: 6px; border-radius: 10px;
+.lack { flex: 0 0 auto; font-size: 12.5px; white-space: nowrap; padding: 2px 8px; border-radius: 10px;
   background: rgb(128 96 64 / .18); color: var(--ink); }
-.lack.ok { background: none; color: var(--soft); }
+.lack.ok { background: none; color: var(--soft); padding-left: 0; }
 .cp { flex: 0 0 44px; min-height: 44px; position: relative; border: 0; background: none; border-radius: 9px; color: var(--soft); display: flex; align-items: center; justify-content: center; }
 .cp:hover { background: rgb(128 96 64 / .14); }
 .cp svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -153,14 +157,29 @@ figure { margin: 0; }
 .pile[hidden] { display: none; }
 .phead { padding: 8px 14px 8px; flex: 0 0 auto; }
 .say { margin: 0; font-size: 15px; min-height: 22px; }
-.say.miss { color: var(--warn); } .say.hit { color: var(--go); font-weight: 600; } .say.wait { color: var(--wait); }
-.held { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--go); background: var(--row); max-height: 34vh; overflow: auto; }
-.held .kicker { margin: 0; }
-.held h3 { font: 700 17px/1.25 var(--serif); margin: 2px 0 0; overflow-wrap: anywhere; }
-.held h3.code { font: 700 15px/1.3 var(--mono); }
-.held .desc { margin: 4px 0 0; font-size: 14.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-.held .acts { margin-top: 4px; }
-.sheetbtn { width: 100%; margin: 8px 0 0; min-height: 44px; border-radius: 10px; border: 2px solid var(--wood); background: var(--wood); color: #fff7e8; font-weight: 650; }
+.say.miss { color: var(--warn); } .say.hit { font-weight: 600; } .say.wait { color: var(--wait); }
+.say.hit::before { content: ""; display: inline-block; width: 9px; height: 12px; margin-right: 7px; vertical-align: -1px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: var(--first); }
+.say.hit.l::before { background: var(--later); } .say.hit.s::before { background: var(--shown); }
+/* What is held: a low bar in a narrow window, so the tree stays in view; "More" opens the rest of it. */
+.held { margin: 6px 0 0; padding: 4px 4px 4px 10px; border-radius: 10px; border: 2px solid var(--go); background: var(--row); max-height: 46vh; overflow: auto; }
+.hbar { display: flex; align-items: center; gap: 6px; }
+.htx { flex: 1 1 auto; min-width: 0; padding: 2px 0; }
+.held .kicker { margin: 0; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.held h3 { font: 700 16px/1.25 var(--serif); margin: 1px 0 0; overflow-wrap: anywhere; }
+.held h3.code { font: 700 14.5px/1.3 var(--mono); }
+.held:not(.exp) h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.hx { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 4px 10px; border: 0; background: none; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--soft); white-space: nowrap; }
+.hx:hover { background: rgb(128 96 64 / .14); }
+.hmore { padding: 0 6px 4px 0; }
+.held:not(.exp) .hmore { display: none; }
+.held .desc { margin: 4px 0 0; font-size: 14.5px; }
+.hmore a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.prow { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.prow:empty { display: none; }
+#heldacts { display: contents; }
+.sheetbtn { flex: 1 1 150px; min-height: 44px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--wood); background: var(--wood); color: #fff7e8; font-weight: 650; }
+.acts.fix { min-height: 44px; }
+.sign.target { border-style: dashed; border-color: var(--go); cursor: copy; }
 .pbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 14px 12px; overscroll-behavior: contain; }
 .pile:not(.open) .pbody { display: none; }
 .ptools { position: sticky; top: 0; z-index: 1; background: var(--plank); padding: 4px 0 6px; }
@@ -185,9 +204,20 @@ figure { margin: 0; }
 .grp .morebtn { margin: 6px 0 0; width: 100%; }
 .none { color: var(--soft); font-style: italic; margin: 8px 0; }
 
+@media (max-width: 699.98px) {
+  .tree ul ul ul ul { padding-left: 0; border-left: 0; }
+  .tree ul ul ul .dp { display: block; }
+}
 @media (min-width: 700px) {
   .wrap { padding: 0 24px; }
-  .tree ul { margin-left: 18px; padding-left: 14px; }
+  .tree ul { margin-left: 18px; padding-left: 14px; border-left-width: 4px; border-radius: 0 0 0 10px; }
+  .tree ul ul { border-left-width: 3px; }
+  .tree ul ul ul ul { border-left-width: 2px; }
+  .tree ul ul ul ul ul ul ul { margin-left: 0; padding-left: 0; border-left: 0; }
+  .tree ul ul ul ul ul ul .dp { display: block; }
+  .nd { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
+  .tx { flex: 1 1 auto; }
+  .lack.ok { padding-left: 8px; }
   .phead, .pbody { padding-left: 24px; padding-right: 24px; }
 }
 @media (min-width: 980px) {
@@ -196,9 +226,10 @@ figure { margin: 0; }
     box-shadow: 0 8px 18px rgb(0 0 0 / .14); z-index: 1; }
   .phead, .pbody { padding-left: 14px; padding-right: 14px; }
   .pile .pbody { display: block !important; }
-  .sheetbtn { display: none; }
-  .held { max-height: 40vh; }
-  .held .desc { display: block; }
+  .sheetbtn, .hx { display: none; }
+  .held { max-height: 44vh; padding: 8px 10px; }
+  .held:not(.exp) h3, .held:not(.exp) .hmore { display: block; overflow: visible; }
+  .held .kicker { white-space: normal; }
   body { padding-bottom: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -234,7 +265,7 @@ figure { margin: 0; }
       <div class="phead" id="phead">
         <p class="say" id="say" role="status" aria-live="polite"></p>
         <div id="held"></div>
-        <button class="sheetbtn" id="sheetbtn" aria-expanded="false" aria-controls="pbody" data-sheet="1"></button>
+        <div class="prow"><div id="heldacts"></div><button class="sheetbtn" id="sheetbtn" aria-expanded="false" aria-controls="pbody" data-sheet="1"></button></div>
       </div>
       <div class="pbody" id="pbody">
         <div class="ptools">
@@ -272,6 +303,8 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catc
 // ---- state of the sitting ----
 let view, states, st = null, held = null, detail = null, byHand = null, open = new Set(), fresh = null, wrongAt = null, asking = false;
 let sheet = false, filter = "", readyOnly = false, grpOpen = {}, grpShown = {}, message = { text: "", cls: "" };
+// What the player set up at each big branch stays for the sitting: which groups of the pile are open, how far each is shown, where the pile was scrolled to.
+const UI = new Map(); let ui = null, heldMore = false, wasSheet = false, lastKey = null, fOpen = {};
 function say(text, cls) { message = { text, cls: cls || "" }; }
 
 // What is known of one big branch: its pieces, each piece's recorded parents on this branch, and where the player hung what.
@@ -315,9 +348,13 @@ function pickRepo(name) {
 }
 function pickLimb(id) {
   st = id ? states.get(id) : null; saved.limb[view.name] = id || null;
-  held = null; detail = null; byHand = null; fresh = null; wrongAt = null; asking = false; sheet = false; filter = ""; grpOpen = {}; grpShown = {};
+  held = null; detail = null; byHand = null; fresh = null; wrongAt = null; asking = false; sheet = false; wasSheet = false; filter = ""; fOpen = {}; heldMore = false;
   $("filter").value = ""; open = new Set();
-  if (st) { readyOnly = st.pieces.length > BIG; openUnfinished();
+  if (st) {
+    if (!UI.has(st.key)) {   // a group starts open when the pile is small enough to read at a glance; after that only the player opens and closes
+      const ready = st.pieces.length > BIG, n = st.pieces.filter(p => !st.at.has(p) && (!ready || isReady(p))).length;
+      UI.set(st.key, { readyOnly: ready, grpOpen: Object.fromEntries(GROUPS.map(g => [g[0], n <= BIG])), grpShown: {}, scroll: 0 }); }
+    ui = UI.get(st.key); readyOnly = ui.readyOnly; grpOpen = ui.grpOpen; grpShown = ui.grpShown; openUnfinished();
     say(left(st) ? "Pick a piece from the pile, then press the branch it hangs from." : ""); }
 }
 function openUnfinished() { const done = completeMap(st); open = new Set([st.id]);
@@ -357,9 +394,9 @@ const VERDICT = {
   far: () => "Right big branch, wrong side of it. The spot is elsewhere among what is hung.",
 };
 function hang(p, at, how) {
-  const e = entry(p); e.a = at; e.w = how; st.at.set(p, at); open.add(at); held = null; fresh = p; detail = null;
+  const e = entry(p); e.a = at; e.w = how; st.at.set(p, at); open.add(at); held = null; heldMore = false; fresh = p; detail = null;
   const back = restore(st, p); if (back.length) open.add(p);
-  if (!left(st)) { if (st.pieces.length <= 400) openAll(); sheet = false; }
+  if (!left(st)) { if (st.pieces.length <= 400) openAll(); setSheet(false); }
   return back.length ? ` ${plural(back.length, "piece")} that hung below ${back.length === 1 ? "is" : "are"} back, counted as before.` : "";
 }
 function attach(at) {
@@ -367,7 +404,7 @@ function attach(at) {
   const e = entry(p), spots = st.par.get(p), up = spots.filter(onTree);
   if (spots.includes(at)) {
     const back = hang(p, at, e.t.length ? "l" : "f");
-    say((e.t.length ? `Hung, after ${plural(e.t.length, "miss", "misses")}.` : "Hung, first try.") + after(at) + back, "hit");
+    say((e.t.length ? `Hung, after ${plural(e.t.length, "miss", "misses")}.` : "Hung, first try.") + after(at) + back, "hit " + (e.t.length ? "l" : "f"));
   } else if (!up.length) { wrongAt = at;
     say("Can't be hung yet: the branch this piece hangs from is still in the pile. No miss counted.", "wait");
   } else if (e.t.includes(at)) say("Tried there already, and no.", "miss");
@@ -382,7 +419,7 @@ function showMe() {
   const at = st.par.get(p).find(onTree);
   if (!at) { say("Nothing to show yet: the branch this piece hangs from is still in the pile. Hang that one first.", "wait"); render(); return; }
   const back = hang(p, at, "s"); for (const a of ancestors(p)) open.add(a);
-  say("Shown, not earned. Here is where the piece hangs." + back, "hit"); save(); render("nd:" + p); scrollToNode(p);
+  say("Shown, not earned. Here is where the piece hangs." + back, "hit s"); save(); render("nd:" + p); scrollToNode(p);
 }
 
 // ---- the drawing: a bare tree in winter, one stroke per piece on the tree, a bud at every tip, all in the colour of the wood ----
@@ -414,22 +451,22 @@ function portrait(root, kids, budOf, caption) {
 }
 
 // ---- drawing the page ----
-function rowHtml(id, done, isRoot) {
+function rowHtml(id, done, depth) { const isRoot = !depth, dp = depth ? `<span class="dp" title="Level ${depth} out from the big branch">${depth}</span>` : "";
   const n = N[id], l = label(id), ks = hung(st, id), isOpen = open.has(id), lacks = st.kidsOf(id).filter(c => !st.at.has(c)).length, how = isRoot ? "" : howOf(st, id);
   const tried = held && entry(held).t.includes(id);
   let h = `<li data-node="${esc(id)}"><div class="line ${how || ""}${isRoot ? " root" : ""}${id === fresh ? " new" : ""}${id === wrongAt ? " wrong" : ""}${tried ? " tried" : ""}">` +
-    (ks.length ? `<button class="tw" data-toggle="${esc(id)}" data-fk="tw:${esc(id)}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span><span class="sr">${isOpen ? "Close" : "Open"} ${esc(l.title)}</span></button>`
-      : `<span class="bud" aria-hidden="true"><i></i></span>`) +
-    `<button class="nd" data-at="${esc(id)}" data-fk="nd:${esc(id)}">${held ? `<span class="sr">${tried ? "Tried, not here: " : "Hang here: "}</span>` : ""}${titleHtml(l)}` +
-    `<span class="m">${esc(isRoot ? "the big branch" + (l.name ? " · " + l.name : "") : l.meta)}${tried ? " · tried, not here" : ""}</span></button>` +
+    (ks.length ? `<button class="tw" data-toggle="${esc(id)}" data-fk="tw:${esc(id)}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span><span class="sr">${isOpen ? "Close" : "Open"} ${esc(l.title)}${depth ? ", level " + depth : ""}</span>${dp}</button>`
+      : `<span class="bud"><i aria-hidden="true"></i>${depth ? `<span class="sr">Level ${depth}</span>` : ""}${dp}</span>`) +
+    `<button class="nd" data-at="${esc(id)}" data-fk="nd:${esc(id)}"><span class="tx">${held ? `<span class="sr">${tried ? "Tried, not here: " : "Hang here: "}</span>` : ""}${titleHtml(l)}` +
+    `<span class="m">${esc(isRoot ? "the big branch" + (l.name ? " · " + l.name : "") : l.meta)}${tried ? " · tried, not here" : ""}</span></span>` +
     (lacks ? `<span class="lack" title="Pieces that hang straight from here and are still in the pile">${lacks} to hang</span>`
-      : ks.length && done.get(id) ? `<span class="lack ok" title="Nothing is missing below here">${countBelow(id)} · whole</span>` : "") +
+      : ks.length && done.get(id) ? `<span class="lack ok" title="Nothing is missing below here">${countBelow(id)} · whole</span>` : "") + `</button>` +
     `<button class="cp" data-copy="${esc(id)}" data-fk="cp:${esc(id)}" aria-label="Copy ${esc(n.n)}" title="Copy ${esc(refOf(n))}">${COPY}</button></div>`;
   if (byHand === id) h += `<div class="more"><p>Copying was refused. Copy by hand:</p><input class="ref" readonly data-fk="ref" aria-label="Reference of ${esc(n.n)}" value="${esc(refOf(n))}"></div>`;
   if (detail === id) { const url = urlOf(n);
     h += `<div class="more">` + (how ? `<p><span class="dot ${how}"></span>${esc(HOW[how])}</p>` : "") + (n.d ? `<p>${esc(n.d)}</p>` : "<p>No description recorded.</p>") +
       (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") + `</div>`; }
-  if (ks.length && isOpen) h += `<ul>${ks.map(c => rowHtml(c, done, false)).join("")}</ul>`;
+  if (ks.length && isOpen) h += `<ul>${ks.map(c => rowHtml(c, done, depth + 1)).join("")}</ul>`;
   return h + `</li>`;
 }
 const COPY = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g class="sheets"><rect x="6.500" y="6.500" width="9" height="9" rx="1.500"/><path d="M11.500 6.500V4A1.500 1.500 0 0 0 10 2.500H4A1.500 1.500 0 0 0 2.500 4v6A1.500 1.500 0 0 0 4 11.500h2.500"/></g><path class="tick" d="M3.500 9.500l3.500 3.500 7.500-8"/></svg>`;
@@ -466,16 +503,16 @@ function renderTrunk() {
 function renderLimb() {
   const size = st.pieces.length, c = counts([st]), done = completeMap(st), rest = left(st);
   let h = `<p class="back"><button class="climb" data-limb="" data-fk="back">‹ Back to the trunk of ${esc(view.name)}</button></p>`;
-  h += `<section class="sign here">${signHead(st.id, "Big branch of " + view.name)}<div class="acts"><span class="info">${size - rest} of ${plural(size, "piece")} hung</span>` +
+  h += `<section class="sign here${held ? " target" : ""}" data-head="1">${signHead(st.id, "Big branch of " + view.name)}<div class="acts fix"><span class="info">${size - rest} of ${plural(size, "piece")} hung</span>` +
     (size - rest ? asking ? `<span>Take down all ${plural(size - rest, "piece")} of this branch?</span><button class="plain" data-reset="yes" data-fk="reset">Yes, take them down</button><button class="plain" data-reset="no">No, keep them</button>`
-      : `<button class="plain" data-reset="ask" data-fk="reset">Start this branch over</button>` : "") + `</div></section>`;
+      : `<button class="plain" data-reset="ask" data-fk="reset">Start over<span class="sr"> with this branch</span></button>` : "") + `</div></section>`;
   if (!rest) { const next = view.limbs.map(l => states.get(l.id)).find(s => left(s));
     h += `<section class="sign done" role="status"><p class="kicker">Finished</p><h3 tabindex="-1" data-fk="done">This big branch is built.</h3>` +
       `<p class="desc">${size === 1 ? "The one piece hangs where the code records it" : `All ${size} pieces hang where the code records them`}: ${c.f} first try, ${c.l} after misses, ${c.s} shown.</p><div class="acts">` +
       (next ? `<button class="build" data-limb="${esc(next.id)}" data-fk="next">Next big branch: ${esc(label(next.id).title)}</button>` : `<span class="info">Every big branch of ${esc(view.name)} is built.</span>`) + `</div></section>`; }
   h += portrait(st.id, x => hung(st, x), x => x === st.id ? "" : howOf(st, x), rest ? `This big branch so far: ${size - rest} of ${plural(size, "piece")} hung.` : `This big branch, whole: ${plural(size, "piece")}.`);
   h += `<div class="tools"><h3>${rest ? "The branch so far" : "The finished branch"}</h3><button class="plain" data-open="all">Open all</button><button class="plain" data-open="none">Close all</button></div>`;
-  $("scene").innerHTML = h + `<ul class="tree${held ? " holding" : ""}">${rowHtml(st.id, done, true)}</ul>`;
+  $("scene").innerHTML = h + `<ul class="tree${held ? " holding" : ""}">${rowHtml(st.id, done, 0)}</ul>`;
 }
 function renderTop() {
   $("repos").innerHTML = D.repos.length < 2 ? "" : D.repos.map(r => {
@@ -497,22 +534,26 @@ function renderPile() {
   if (!show) { document.body.style.paddingBottom = ""; return; }
   const s = $("say"); s.className = "say " + message.cls; if (s.textContent !== message.text) s.textContent = message.text;
   let h = "";
-  if (held) { const n = N[held], l = label(held), e = entry(held), url = urlOf(n);
-    h = `<div class="held"><p class="kicker">Holding${l.where ? " · " + esc(l.where) : ""}${e.t.length ? " · " + plural(e.t.length, "miss", "misses") : ""}</p>` +
-      `<h3${l.mono ? ' class="code"' : ""}>${esc(l.title)}</h3>` + (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.d ? `<p class="desc">${esc(n.d)}</p>` : "") +
-      `<div class="acts">` + (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") +
-      (e.t.length >= 3 ? `<button class="plain" data-show="1" data-fk="show">Show me</button>` : "") + `<button class="plain" data-drop="1" data-fk="drop">Put back</button></div></div>`; }
+  let acts = "";
+  if (held) { const n = N[held], l = label(held), e = entry(held), url = urlOf(n), more = !!(l.name || n.d || url);
+    h = `<div class="held${heldMore ? " exp" : ""}"><div class="hbar"><div class="htx"><p class="kicker">Holding${l.where ? " · " + esc(l.where) : ""}${e.t.length ? " · " + plural(e.t.length, "miss", "misses") : ""}</p>` +
+      `<h3${l.mono ? ' class="code"' : ""}>${esc(l.title)}</h3></div>` +
+      (more ? `<button class="hx" data-heldmore="1" data-fk="heldmore" aria-expanded="${heldMore}" aria-controls="hmore">${heldMore ? "Less ▴" : "More ▾"}<span class="sr"> about this piece</span></button>` : "") + `</div>` +
+      `<div class="hmore" id="hmore">` + (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.d ? `<p class="desc">${esc(n.d)}</p>` : "") +
+      (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") + `</div></div>`;
+    acts = `<button class="plain" data-drop="1" data-fk="drop">Put back</button>` + (e.t.length >= 3 ? `<button class="plain" data-show="1" data-fk="show">Show me</button>` : ""); }
+  $("heldacts").innerHTML = acts;
   $("held").innerHTML = h;
   const unhung = sortedPile().filter(x => !st.at.has(x.id)), ready = new Set(unhung.filter(x => isReady(x.id)).map(x => x.id));
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const seen = unhung.filter(x => (!readyOnly || ready.has(x.id)) && words.every(w => x.hay.includes(w)));
-  $("sheetbtn").textContent = sheet ? "Close the pile" : `Open the pile · ${plural(unhung.length, "piece")} left`;
+  $("sheetbtn").textContent = sheet ? "Close the pile" : held ? `Open the pile · ${unhung.length} left` : `Open the pile · ${plural(unhung.length, "piece")} left`;
   $("sheetbtn").setAttribute("aria-expanded", sheet); $("pile").classList.toggle("open", sheet);
   $("ready").checked = readyOnly; $("readylabel").textContent = `Only pieces whose branch is on the tree (${ready.size} of ${unhung.length})`;
   let g = "";
   for (const [key, name] of GROUPS) {
     const mine = seen.filter(x => x.g === key); if (!mine.length) continue;
-    const isOpen = key in grpOpen ? grpOpen[key] : seen.length <= BIG || words.length > 0, n = Math.min(mine.length, grpShown[key] || PAGE);
+    const isOpen = words.length ? fOpen[key] !== false : !!grpOpen[key], n = Math.min(mine.length, grpShown[key] || PAGE);   // a search opens every group it finds something in, for as long as it lasts
     g += `<section class="grp"><h3><button data-grp="${key}" data-fk="grp:${key}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span>${esc(name)}<small>${mine.length}</small></button></h3>`;
     if (isOpen) { g += `<ul>`;
       for (const x of mine.slice(0, n)) { const nd = N[x.id];
@@ -524,9 +565,21 @@ function renderPile() {
   }
   $("groups").innerHTML = g || `<p class="none">${words.length ? "No piece in the pile matches." : "No piece can be hung right now."}</p>`;
 }
+// The row of the tree nearest the top of the window, and where it is: drawing the page again must leave it there.
+function topRow() {
+  for (const el of document.querySelectorAll(".tree [data-node] > .line")) { const r = el.getBoundingClientRect();
+    if (r.bottom > 0) return r.top < innerHeight ? { id: el.parentNode.dataset.node, top: r.top } : null; }
+  return null;
+}
+function setSheet(on) { if (sheet && !on && ui) ui.scroll = $("pbody").scrollTop; sheet = on; }
 function render(focus) {
   const a = document.activeElement, active = a && a.dataset ? a.dataset.fk : null;
+  const same = !!st && st.key === lastKey, y = scrollY, keep = same ? topRow() : null; lastKey = st ? st.key : null;
   renderTop(); if (st) renderLimb(); else renderTrunk(); renderPile();
+  if (same) { const el = keep && document.querySelector(`[data-node="${CSS.escape(keep.id)}"] > .line`);
+    if (el) { const by = el.getBoundingClientRect().top - keep.top; if (Math.abs(by) >= 1) scrollBy(0, by); } else if (scrollY !== y) scrollTo(0, y); }
+  if (sheet && !wasSheet && ui) $("pbody").scrollTop = ui.scroll;
+  wasSheet = sheet;
   const want = focus || active, el = want && document.querySelector(`[data-fk="${CSS.escape(want)}"]`);
   if (el && !el.disabled) el.focus({ preventScroll: !["here", "done"].includes(focus) });
   fresh = null; wrongAt = null;
@@ -538,20 +591,22 @@ function scrollToNode(id) {
 function toTop() { const top = $("scene").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 8); }
 
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if (!b) return;
+  const b = ev.target.closest("button");
+  if (!b) { if (held && st && !ev.target.closest("a") && ev.target.closest("[data-head]")) attach(st.id); return; }   // the card of the big branch is the big branch
   const d = b.dataset;
   if (d.repo) { pickRepo(d.repo); save(); render(); }
   else if ("limb" in d) { pickLimb(d.limb || null); save(); render("here"); toTop(); }
-  else if (d.pc) { held = held === d.pc ? null : d.pc; detail = null; if (held) sheet = false;
+  else if (d.pc) { held = held === d.pc ? null : d.pc; detail = null; heldMore = false; if (held) setSheet(false);
     say(held ? (entry(held).t.length ? "" : "Now press the branch on the tree this piece hangs from.") : ""); render(held ? "drop" : "pc:" + d.pc); }
   else if (d.copy) { if (byHand === d.copy) { byHand = null; render(); } else copyRef(d.copy); }
   else if (d.at) { if (held) attach(d.at); else { detail = detail === d.at ? null : d.at; render(); } }
   else if (d.toggle) { if (open.has(d.toggle)) open.delete(d.toggle); else open.add(d.toggle); render(); }
   else if (d.open) { if (d.open === "all") openAll(); else open = new Set([st.id]); render(); }
   else if (d.show) showMe();
-  else if (d.drop) { const p = held; held = null; say(""); render("pc:" + p); }
-  else if (d.sheet) { sheet = !sheet; render(); if (sheet) $("pbody").scrollTop = 0; }
-  else if (d.grp) { grpOpen[d.grp] = b.getAttribute("aria-expanded") !== "true"; render(); }
+  else if (d.drop) { const p = held; held = null; heldMore = false; say(""); render("pc:" + p); }
+  else if (d.heldmore) { heldMore = !heldMore; render(); }
+  else if (d.sheet) { setSheet(!sheet); render(); }
+  else if (d.grp) { (filter.trim() ? fOpen : grpOpen)[d.grp] = b.getAttribute("aria-expanded") !== "true"; render(); }
   else if (d.more) { grpShown[d.more] = (grpShown[d.more] || PAGE) + PAGE; render(); }
   else if (d.reset) {
     if (d.reset === "yes") { delete saved.v[st.key]; const l = view.limbs.find(x => x.id === st.id); states.set(st.id, makeState(l)); asking = false; pickLimb(st.id); save(); }
@@ -559,9 +614,10 @@ document.addEventListener("click", ev => {
     render("reset");
   }
 });
-$("filter").addEventListener("input", ev => { filter = ev.target.value; grpShown = {}; renderPile(); });
-$("ready").addEventListener("change", ev => { readyOnly = ev.target.checked; grpShown = {}; renderPile(); });
-document.addEventListener("keydown", ev => { if (ev.key === "Escape" && sheet) { sheet = false; render(); $("sheetbtn").focus(); } });
+const fewer = () => { for (const k of Object.keys(grpShown)) delete grpShown[k]; };
+$("filter").addEventListener("input", ev => { filter = ev.target.value; if (!filter.trim()) fOpen = {}; fewer(); renderPile(); });
+$("ready").addEventListener("change", ev => { readyOnly = ui.readyOnly = ev.target.checked; fewer(); renderPile(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && sheet) { setSheet(false); render(); $("sheetbtn").focus(); } });
 // Keep the last rows clear of the pile, which stays at the bottom of a narrow window.
 if (window.ResizeObserver) new ResizeObserver(() => { const p = $("pile"), fixed = !p.hidden && getComputedStyle(p).position === "fixed";
   document.body.style.paddingBottom = fixed ? $("phead").offsetHeight + 16 + "px" : "";
