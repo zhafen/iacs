@@ -350,7 +350,7 @@ iacs_def_impact:
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_impact_budget:
     - same_as: iacs_component.impact_budget
-    - how: How are different kinds of impact made comparable?
+    - how: How does an author state what each kind of impact is worth, so kinds compare?
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_cost:
     - same_as: iacs_component.cost
@@ -358,7 +358,7 @@ iacs_def_cost:
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_cost_budget:
     - same_as: iacs_component.cost_budget
-    - how: How are different kinds of cost made comparable?
+    - how: How does an author state what each kind of cost is worth, so kinds compare?
     - how_parent: iacs_scoring_inputs_schema
 iacs_def_entity_depth:
     - same_as: iacs_component.entity_depth
