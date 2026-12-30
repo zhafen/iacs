@@ -298,7 +298,11 @@ iacs_review_hanging:
           with the full name of the entity. Progress and changes are
           kept in the browser per big branch and branch, so a branch
           whose question or parent changes comes back to the pile and
-          the player's changes to it are dropped.
+          the player's changes to it are dropped. What was grown on such
+          a branch is kept as it was, with the player's changes there:
+          the branch lies in the pile as a transplant, what it carries
+          waits off the tree and out of the pile, and growing the
+          transplant again brings all of that back at once.
     - how: How does a player grow, move, reword or flag a branch?
     - how_parent: iacs_review_tree_builder
 

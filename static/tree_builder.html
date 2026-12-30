@@ -113,7 +113,7 @@ details.help li { margin: 4px 0; }
 .chg textarea { width: 100%; min-height: 120px; margin: 6px 0 0; padding: 8px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--field); font: 12.5px/1.4 var(--mono); }
 .cl { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; margin-top: 3px; overflow-wrap: anywhere; }
 .cl svg { display: inline-block; width: 13px; height: 13px; vertical-align: -1.5px; margin-right: 4px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.cl.mine, .kind.mine { color: var(--mine); } .cl.flag, .kind.flag { color: var(--flag); }
+.cl.mine, .kind.mine { color: var(--mine); } .cl.flag, .kind.flag { color: var(--flag); } .cl.tp { color: var(--wait); }
 .kind { font: 650 12px/1.3 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 
 /* ---- the drawing of the tree as it stands: the LLW tree, in the colours of this page ---- */
@@ -360,6 +360,7 @@ body.dragging * { cursor: grabbing !important; }
         <li>Branches that left the tree can't be grown. They are listed after the big branches with the lines that went, each with a <b>Seen</b> tick and a flag.</li>
         <li>Under <b>Settings</b>: <b>Trunk at the bottom</b> lets the rows grow upward as the drawing does, <b>Hide entity names</b> leaves out the names that give a place away (a copy always holds the full name), and <b>Shuffle the pile</b> mixes the branches within each kind.</li>
         <li>Progress and changes stay in this browser, apart from the tree builder's. A branch that changes again comes back to the pile, and a move, wording or flag of yours on it is dropped.</li>
+        <li>What was grown on a branch that comes back to the pile is kept. The branch lies in the pile as a <b>transplant</b>, what it carries waits off the tree, and growing the transplant again brings all of that back as it was, with your moves, wordings and flags on it.</li>
       </ul> -->
       <!--NOT review--><ul>
         <li>Choose a big branch. Everything that grows from it, from questions down to files, classes and functions, is in its pile, sorted by kind and then by letter, never in the order of the tree. The small mark in front of a branch tells its kind.</li>
@@ -372,6 +373,7 @@ body.dragging * { cursor: grabbing !important; }
         <li>The small button at the end of a row copies the reference of that branch.</li>
         <li>Under <b>Settings</b>: <b>Trunk at the bottom</b> lets the rows grow upward as the drawing does, <b>Hide entity names</b> leaves out the names that give a place away (a copy always holds the full name), and <b>Shuffle the pile</b> mixes the branches within each kind.</li>
         <li>Progress and changes stay in this browser. A branch whose question or parent changes in the graph comes back to the pile, and a move, wording or flag of yours on it is dropped.</li>
+        <li>What was grown on a branch that comes back to the pile is kept. The branch lies in the pile as a <b>transplant</b>, what it carries waits off the tree, and growing the transplant again brings all of that back as it was, with your moves, wordings and flags on it.</li>
       </ul><!--/NOT-->
     </details>
     <details class="help" id="settings">
@@ -444,6 +446,7 @@ const icon = (g, hidden) => `<svg class="ki" viewBox="0 0 16 16" ${hidden ? 'ari
 const svg18 = body => `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${body}</svg>`;
 const FLAG = svg18(`<path d="M4 16V2.5"/><path class="cloth" d="M4 3h9.5l-2 3.2 2 3.3H4z"/>`);
 const GRIP = svg18(`<g class="dot"><circle cx="6.5" cy="4.5" r="1.3"/><circle cx="11.5" cy="4.5" r="1.3"/><circle cx="6.5" cy="9" r="1.3"/><circle cx="11.5" cy="9" r="1.3"/><circle cx="6.5" cy="13.5" r="1.3"/><circle cx="11.5" cy="13.5" r="1.3"/></g>`);
+const SAPLING = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 9.500V2.500M8 6 5 3.600M8 4.600l2.800-2.200M4.300 9.500h7.400l-1.200 5h-5z"/></svg>`;
 const PENCIL = svg18(`<path d="M3 15l.7-3.2 8.5-8.5a1.4 1.4 0 0 1 2 0l.5.5a1.4 1.4 0 0 1 0 2l-8.5 8.5zM11 4.5l2.5 2.5"/>`);
 const COPY = svg18(`<g class="sheets"><rect x="6.5" y="6.5" width="9" height="9" rx="1.5"/><path d="M11.5 6.5V4A1.5 1.5 0 0 0 10 2.5H4A1.5 1.5 0 0 0 2.5 4v6A1.5 1.5 0 0 0 4 11.5h2.5"/></g><path class="tick" d="M3.5 9.5l3.5 3.5 7.500-8"/>`);
 
@@ -481,9 +484,9 @@ function makeState(l) {
   const kidsOf = x => stop.has(x) ? [] : N[x].c.filter(c => S.has(c) && c !== l.id);
   const par = new Map(l.pieces.map(p => [p, []]));
   for (const x of [l.id, ...l.pieces]) for (const c of kidsOf(x)) par.get(c).push(x);
-  const s = { id: l.id, key, pieces: l.pieces, S, todo, T, par, kidsOf, at: new Map(), sorted: null, came: 0, tree: null, lay: null, ver: 0 };
+  const s = { id: l.id, key, pieces: l.pieces, S, todo, T, par, kidsOf, at: new Map(), sorted: null, came: 0, tree: null, wt: null, lay: null, ver: 0 };
   const store = saved.v[key] || {}, now = new Set(todo.map(mk)); let n = 0;
-  for (const k of Object.keys(store)) if (!now.has(k)) {   // a piece that changed, or left the pile, keeps nothing
+  for (const k of Object.keys(store)) if (!now.has(k)) {   // a piece that changed, or left the pile, keeps nothing of its own; what was grown on it stays in the store
     const p = k.slice(0, k.lastIndexOf("#")), e = store[k]; if (S.has(p) && e && e.a != null && !par.get(p).includes(e.a)) n++; delete store[k]; }
   const ok = new Set([l.id, ...l.pieces].map(fkey));   // nor does a move, a wording or a flag of the player's outlast a change of its piece
   for (const bag of [saved.f, saved.e, saved.m]) for (const k of Object.keys(bag[key] || {})) if (!ok.has(k)) { delete bag[key][k]; n++; }
@@ -499,7 +502,7 @@ function makeState(l) {
 // nothing. Returns what came back. In a review, a piece that does not differ stands wherever a branch it hangs from stands, unless the
 // player moved it; ``came`` counts those.
 function restore(s, from) {
-  const store = saved.v[s.key] || {}, mv = saved.m[s.key] || {}, want = new Map(), todo = [from], back = [], own = new Set(); s.came = 0; s.tree = null;
+  const store = saved.v[s.key] || {}, mv = saved.m[s.key] || {}, want = new Map(), todo = [from], back = [], own = new Set(); s.came = 0; s.tree = s.wt = null;
   const spot = (a, p) => a != null && a !== p && (a === s.id || s.S.has(a)), add = (a, p) => { if (!want.has(a)) want.set(a, []); want.get(a).push(p); };
   for (const p of s.todo) { const e = store[mk(p)]; if (e && spot(e.a, p) && !s.at.has(p)) add(e.a, p); }
   if (R) for (const k of Object.keys(mv)) { const p = k.slice(0, k.indexOf("#")); if (s.S.has(p) && !s.T.has(p) && spot(mv[k], p)) { own.add(p); if (!s.at.has(p)) add(mv[k], p); } }
@@ -525,7 +528,26 @@ const within = (s, x, p) => chain(s, x).includes(p);
 const isMoved = (s, p) => s.at.has(p) && !s.par.get(p).includes(s.at.get(p));
 const recOf = (s, id) => id === s.id ? [view.root] : s.par.get(id) || [];   // where the graph has a piece
 const isReady = p => st.par.get(p).some(onTree);
-const left = s => s.todo.length - got(s);
+// A branch that is back in the pile with branches grown on it is a transplant. What was grown on it, at any depth, is kept as it was: off the
+// tree while the transplant is, out of the pile, and back with it. ``by`` names for each kept branch the transplant it waits on, ``on`` lists
+// the kept branches of each transplant. A kept branch that is back in the pile itself is a transplant of its own, with what was grown on it.
+function waits(s) {
+  if (s.wt) return s.wt;
+  const store = saved.v[s.key] || {}, mv = saved.m[s.key] || {}, by = new Map(), on = new Map(), seen = new Map();
+  const spot = (a, p) => a != null && a !== p && (a === s.id || s.S.has(a));
+  const base = x => {   // the branch in the pile that x waits on: x itself when it has no place saved
+    if (onS(s, x)) return null; if (seen.has(x)) return seen.get(x); seen.set(x, null); let b = null;
+    if (s.T.has(x)) { const e = store[mk(x)]; b = e && spot(e.a, x) && !onS(s, e.a) ? base(e.a) ?? x : x; }
+    else { const m = mv[fkey(x)]; for (const c of spot(m, x) ? [m] : s.par.get(x) || []) if ((b = base(c)) != null) break; }   // in a review: what stands unchanged waits with the branch it grows from
+    seen.set(x, b); return b; };
+  for (const p of s.todo) if (!s.at.has(p)) { const b = base(p); if (b != null && b !== p) { by.set(p, b); if (!on.has(b)) on.set(b, []); on.get(b).push(p); } }
+  return s.wt = { by, on };
+}
+const waiting = s => waits(s).by.size, carried = (s, p) => (waits(s).on.get(p) || []).length;
+const inPile = (s, p) => !s.at.has(p) && !waits(s).by.has(p);
+const left = s => s.todo.length - got(s) - waiting(s);
+const waitNote = n => n ? ` · ${n} waiting on a transplant` : "";
+const carryHtml = n => n ? `<span class="cl tp">${SAPLING}Transplant · carries ${brs(n, "grown ")}</span>` : "";
 function completeMap(s) {   // whether nothing is missing anywhere on a branch
   const m = new Map(), f = x => { if (m.has(x)) return m.get(x); m.set(x, true); let ok = s.kidsOf(x).every(c => s.at.has(c));
     for (const c of hung(s, x)) if (!f(c)) ok = false; m.set(x, ok); return ok; };
@@ -574,7 +596,7 @@ function pickLimb(id) {
   $("filter").value = ""; open = new Set();
   if (st) {
     if (!UI.has(st.key)) {   // a group starts open when the pile is small enough to read at a glance; after that only the player opens and closes
-      const ready = st.todo.length > BIG, n = st.todo.filter(p => !st.at.has(p) && (!ready || isReady(p))).length;
+      const ready = st.todo.length > BIG, n = st.todo.filter(p => inPile(st, p) && (!ready || isReady(p))).length;
       UI.set(st.key, { readyOnly: ready, grpOpen: Object.fromEntries(GROUPS.map(g => [g[0], n <= BIG])), grpShown: {}, scroll: 0 }); }
     ui = UI.get(st.key); readyOnly = ui.readyOnly; grpOpen = ui.grpOpen; grpShown = ui.grpShown; openUnfinished();
     say(left(st) ? "Pick a branch from the pile, then press the branch it grows from." : ""); }
@@ -656,27 +678,27 @@ const hintKey = () => opts.trunkDown
 
 // ---- hanging, moving, rewording, flagging ----
 function hang(p, at) {
-  bagOf(saved.v, st.key, true)[mk(p)] = { a: at }; st.at.set(p, at); st.tree = null; open.add(at); held = null; ask = null; heldMore = false; fresh = p; detail = null;
-  const back = restore(st, p); if (back.length) open.add(p);
+  bagOf(saved.v, st.key, true)[mk(p)] = { a: at }; st.at.set(p, at); st.tree = st.wt = null; open.add(at); held = null; ask = null; heldMore = false; fresh = p; detail = null;
+  const back = restore(st, p); if (back.length) { open.add(p); for (const b of back) if (hung(st, b).length) open.add(b); }   // a transplant shows all it brought back
   const came = st.came; if (came || ghostsAt(st, p).length) open.add(p);   // what came along, or a place a moved piece left, shows at once
   if (!left(st)) { if (!R && st.pieces.length <= 400) openAll(); setSheet(false); }
-  return (back.length ? ` ${brs(back.length)} that grew from it ${back.length === 1 ? "is" : "are"} back.` : "") +
-    (came ? ` ${brs(came)} that grew from it, the same as before, came along.` : "");
+  return { n: back.length, came: came ? ` ${brs(came)} that grew from it, the same as before, came along.` : "" };
 }
-const after = at => { const n = st.kidsOf(at).filter(c => !st.at.has(c)).length;
+const grown = (back, how = "") => back.n ? `Transplanted${how}${how.includes(",") ? "," : ""} with ${brs(back.n)}.` : `Grown${how}.`;   // how the page says that a branch from the pile is on the tree
+const after = at => { const n = st.kidsOf(at).filter(c => inPile(st, c)).length;
   return !left(st) ? "" : n ? ` The graph has ${brs(n, "more ")} here.` : ""; };
 function press(at) { if (moving) doMove(st, moving, at); else attach(at); }
 function attach(at) {
   const p = held; if (!p || st.at.has(p) || !onTree(at)) return;
   const spots = st.par.get(p);
-  if (spots.includes(at)) { const back = hang(p, at); say("Grown." + after(at) + back, "hit"); }
+  if (spots.includes(at)) { const back = hang(p, at); say(grown(back) + after(at) + back.came, "hit"); }
   else { ask = { p, at }; const h = hint(at, spots.filter(onTree)); say(h.text + " Press another branch, or:", "", h.html ? h.html + " Press another branch, or:" : ""); }
   save(); render(fresh ? "nd:" + fresh : "put");
 }
 function putHere() {   // the player's own spot: the piece hangs there, as a move away from where the graph has it
   if (!ask || ask.p !== held) return;
   const { p, at } = ask, rec = st.par.get(p).filter(onTree), back = hang(p, at);
-  say("Grown here, as a move of yours. " + (rec.length ? `The graph has it on ${quoted(rec)}.` : "The graph has it on a branch that is still in the pile.") + back, "hit");
+  say(grown(back, " here, as a move of yours") + " " + (rec.length ? `The graph has it on ${quoted(rec)}.` : "The graph has it on a branch that is still in the pile.") + back.came, "hit");
   save(); render("nd:" + p); scrollToNode(p);
 }
 function showMe() {
@@ -684,11 +706,11 @@ function showMe() {
   const at = st.par.get(p).find(onTree);
   if (!at) { say("Nothing to show yet: the graph has this on a branch that is still in the pile.", "wait"); render(); return; }
   const back = hang(p, at); for (const a of chain(st, p)) open.add(a);
-  say("Grown where the graph has it." + back, "hit"); save(); render("nd:" + p); scrollToNode(p);
+  say(grown(back, " where the graph has it") + back.came, "hit"); save(); render("nd:" + p); scrollToNode(p);
 }
 const canMove = (s, p, q) => onS(s, q) && q !== p && !within(s, q, p);
 function place(s, p, q) {   // a piece on the tree hangs from another branch from now on, and what hangs from it moves along
-  s.at.set(p, q); s.tree = null;
+  s.at.set(p, q); s.tree = s.wt = null;
   if (s.T.has(p)) bagOf(saved.v, s.key, true)[mk(p)] = { a: q };
   else { const rec = s.par.get(p), b = bagOf(saved.m, s.key, true); if (rec.includes(q) && rec.length === 1) delete b[fkey(p)]; else b[fkey(p)] = q; }
 }
@@ -818,7 +840,7 @@ function pressTree(svg, ev) {
 const rowBtn = (cls, data, id, fk, name, title, body, more) => `<button class="rb ${cls}" data-${data}="${esc(id)}" data-fk="${fk}:${esc(id)}" aria-label="${esc(name)}" title="${esc(title)}"${more || ""}>${body}</button>`;
 function rowHtml(id, done, depth) {
   const isRoot = !depth, n = N[id], l = label(id), ks = hung(st, id), gs = ghostsAt(st, id), isOpen = open.has(id), has = ks.length || gs.length;
-  const lacks = st.kidsOf(id).filter(c => !st.at.has(c)).length, fl = flagOf(st, id), mv = !isRoot && isMoved(st, id), act = held || moving;
+  const lacks = st.kidsOf(id).filter(c => inPile(st, c)).length, fl = flagOf(st, id), mv = !isRoot && isMoved(st, id), act = held || moving;
   const bad = !!moving && (id === moving || within(st, id, moving)), g = groupOf(n), level = depth ? ", level " + depth : "";
   const dp = depth ? `<span class="dp" title="Level ${depth} out from the big branch">${depth}</span>` : "";
   const lead = `<span class="lead"><span class="ar" aria-hidden="true">${has ? isOpen ? opts.trunkDown ? "▴" : "▾" : "▸" : ""}</span>${icon(g, true)}</span>`;
@@ -955,16 +977,16 @@ function renderTrunk() {
       (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + tags(s.id) + (n.d ? `<p class="desc">${esc(n.d)}</p>` : "") +
       (size ? `<div class="meter" aria-hidden="true"><i style="width:${(100 * up / size).toFixed(1)}%"></i></div>` +
           `<div class="acts"><span class="info">${R ? (up === size ? `Reviewed: all ${plural(size, "change")} placed` : `${up} of ${plural(size, "change")} placed`)
-            : up === size ? `Built: all ${brs(size)} grown` : `${up} of ${brs(size)} grown`}</span>` +
+            : up === size ? `Built: all ${brs(size)} grown` : `${up} of ${brs(size)} grown`}${waitNote(waiting(s))}</span>` +
           `<button class="${up === size ? "climb" : "build"}" data-limb="${esc(s.id)}" data-fk="limb:${esc(s.id)}">${up === size ? "Look at it" : up ? "Carry on" : R ? "Review this branch" : "Build this branch"}<span class="sr">: ${esc(l.title)}</span></button></div>`
         : below ? `<div class="acts"><span class="info">Nothing on it differs from ${esc(R.ref)}.</span><button class="climb" data-limb="${esc(s.id)}" data-fk="limb:${esc(s.id)}">Look at it<span class="sr">: ${esc(l.title)}</span></button></div>`
         : `<div class="acts"><span class="info">Nothing grows from it: this one stands as it is.</span></div>`) + `</li>`; }
   $("scene").innerHTML = h + `</ol>` + (R ? goneHtml() : "");
 }
 function renderLimb() {
-  const size = st.todo.length, done = completeMap(st), rest = left(st), act = held || moving, own = Object.keys(saved.m[st.key] || {}).length;
+  const size = st.todo.length, done = completeMap(st), rest = left(st), up = got(st), act = held || moving, own = Object.keys(saved.m[st.key] || {}).length;
   let h = `<p class="back"><button class="climb" data-limb="" data-fk="back">‹ Back to the trunk of ${esc(view.name)}</button></p>`;
-  h += `<section class="sign here${act ? " target" : ""}" data-head="1">${signHead(st.id, "Big branch of " + view.name)}<div class="acts fix"><span class="info">${R ? `${size - rest} of ${plural(size, "change")} placed` : `${size - rest} of ${brs(size)} grown`}</span>` +
+  h += `<section class="sign here${act ? " target" : ""}" data-head="1">${signHead(st.id, "Big branch of " + view.name)}<div class="acts fix"><span class="info">${R ? `${up} of ${plural(size, "change")} placed` : `${up} of ${brs(size)} grown`}${waitNote(size - rest - up)}</span>` +
     (size - rest || own ? asking ? `<span>Take down ${size - rest ? "all " + brs(size - rest) : "your moves"} of this big branch? Your moves go as well; wordings and flags stay.</span><button class="plain" data-reset="yes" data-fk="reset">Yes, take them down</button><button class="plain" data-reset="no">No, keep them</button>`
       : `<button class="plain" data-reset="ask" data-fk="reset">Start over<span class="sr"> with this branch</span></button>` : "") + `</div></section>`;
   if (!rest) { const next = view.limbs.map(l => states.get(l.id)).find(s => left(s));
@@ -973,8 +995,8 @@ function renderLimb() {
       (next ? `<button class="build" data-limb="${esc(next.id)}" data-fk="next">Next big branch: ${esc(label(next.id).title)}</button>` : `<span class="info">Every big branch of ${esc(view.name)} is built.</span>`) + `</div></section>`; }
   h += portrait(st.key + ":" + st.ver, limbScene(st).L, standingWithGhosts(st), x => x === st.id ? "" : ghostOf(x) ? "gh" : R && st.T.has(x) ? "nw" : "",
     x => ghostOf(x) ? label(ghostOf(x)).title + ": where this branch grew before" : label(x).title,
-    R ? (rest ? `This big branch since ${R.ref}: ${size - rest} of ${plural(size, "change")} placed.` : size ? `This big branch, with all ${plural(size, "change")} since ${R.ref} placed.` : `This big branch, the same as at ${R.ref}.`)
-      : rest ? `This big branch so far: ${size - rest} of ${brs(size)} grown.` : `This big branch, whole: ${brs(size)}.`, "", marksOf(st, x => x, new Map()), stale(st));
+    R ? (rest ? `This big branch since ${R.ref}: ${up} of ${plural(size, "change")} placed.` : size ? `This big branch, with all ${plural(size, "change")} since ${R.ref} placed.` : `This big branch, the same as at ${R.ref}.`)
+      : rest ? `This big branch so far: ${up} of ${brs(size)} grown.` : `This big branch, whole: ${brs(size)}.`, "", marksOf(st, x => x, new Map()), stale(st));
   h += `<div class="tools"><h3>${R ? "The branch" : rest ? "The branch so far" : "The finished branch"}</h3><button class="plain" data-open="all">Open all</button><button class="plain" data-open="none">Close all</button></div>`;
   $("scene").innerHTML = h + `<ul class="tree${opts.trunkDown ? " up" : ""}${act ? " holding" : ""}">${rowHtml(st.id, done, 0)}</ul>`;
 }
@@ -983,8 +1005,8 @@ function renderTop() {
   $("repos").innerHTML = D.repos.length < 2 ? "" : D.repos.map(r => {
     let total = 0, up = 0; for (const l of r.limbs) { total += R ? l.pieces.filter(p => RP[p]).length : l.pieces.length; if (r === view) up += got(states.get(l.id)); }
     return `<li><button data-repo="${esc(r.name)}" data-fk="repo:${esc(r.name)}" aria-pressed="${r === view}">${esc(r.name)}<small>${r === view ? up + "/" : ""}${total}</small></button></li>`; }).join("");
-  const all = [...states.values()], up = all.reduce((s, x) => s + got(x), 0), total = all.reduce((s, x) => s + x.todo.length, 0), G = goneList().length, info = R && R.repos[view.name] || {};
-  $("tally").innerHTML = `<span><b>${up}</b> of ${total} ${R ? "changes placed" : "branches grown"} in ${esc(view.name)}</span>` +
+  const all = [...states.values()], up = all.reduce((s, x) => s + got(x), 0), total = all.reduce((s, x) => s + x.todo.length, 0), W = all.reduce((s, x) => s + waiting(x), 0), G = goneList().length, info = R && R.repos[view.name] || {};
+  $("tally").innerHTML = `<span><b>${up}</b> of ${total} ${R ? "changes placed" : "branches grown"} in ${esc(view.name)}</span>` + (W ? `<span><b>${W}</b> waiting on a transplant</span>` : "") +
     (CH.length ? `<button class="plain" data-chopen="tally" data-fk="chtally" aria-expanded="${chOpen}">${plural(CH.length, "change")} of yours</button>` : "") +
     (G ? `<span><b>${goneSeen()}</b> of ${G} gone seen</span>` : "") + (info.commit ? `<span>since ${esc(R.ref)}, commit ${esc(info.commit)}</span>` : "") +
     (lost[view.name] ? `<span>${plural(lost[view.name], "change")} of yours ${lost[view.name] === 1 ? "was" : "were"} dropped, because the graph changed there.</span>` : "") +
@@ -1022,7 +1044,7 @@ function renderBar() {
     acts = `<button class="plain" data-drop="1" data-fk="drop">Cancel</button>`; }
   else if (held) { const n = N[held], l = label(held), url = urlOf(n), more = !!(l.name || n.d || url || RP[held]);
     h = `<div class="held${heldMore ? " exp" : ""}"><div class="hbar"><div class="htx"><p class="kicker">Holding${l.where ? " · " + esc(l.where) : ""}</p>` +
-      `<h3${l.mono ? ' class="code"' : ""}>${esc(l.title)}</h3>${tags(held)}</div>` +
+      `<h3${l.mono ? ' class="code"' : ""}>${esc(l.title)}</h3>${tags(held)}${carryHtml(carried(st, held))}</div>` +
       (more ? `<button class="hx" data-heldmore="1" data-fk="heldmore" aria-expanded="${heldMore}" aria-controls="hmore">${heldMore ? "Less ▴" : (RP[held] || {}).x ? "Diff ▾" : "More ▾"}<span class="sr"> about this branch</span></button>` : "") + `</div>` +
       `<div class="hmore" id="hmore">` + (l.name ? `<p class="ename">${esc(l.name)}</p>` : "") + (n.d ? `<p class="desc">${esc(n.d)}</p>` : "") + changeHtml(held, true) +
       (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Read the source ↗</a>` : "") + `</div></div>`;
@@ -1036,20 +1058,20 @@ function renderBar() {
 }
 function renderPile() {
   if (!renderBar()) return;
-  const unhung = sortedPile().filter(x => !st.at.has(x.id)), ready = new Set(unhung.filter(x => isReady(x.id)).map(x => x.id));
+  const unhung = sortedPile().filter(x => inPile(st, x.id)), ready = new Set(unhung.filter(x => isReady(x.id)).map(x => x.id));
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const seen = unhung.filter(x => (!readyOnly || ready.has(x.id)) && words.every(w => x.hay.includes(w)));
   $("ready").checked = readyOnly; $("readylabel").textContent = `Only branches whose parent is on the tree (${ready.size} of ${unhung.length})`;
   $("reshuffle").hidden = !opts.shuffle;
   let g = "";
   for (const [key, name] of GROUPS) {
-    const mine = seen.filter(x => x.g === key); if (!mine.length) continue;
+    const all = seen.filter(x => x.g === key), mine = all.filter(x => carried(st, x.id)).concat(all.filter(x => !carried(st, x.id))); if (!mine.length) continue;   // transplants first: they are few, and much waits on each
     const isOpen = words.length ? fOpen[key] !== false : !!grpOpen[key], n = Math.min(mine.length, grpShown[key] || PAGE);   // a search opens every group it finds something in, for as long as it lasts
     g += `<section class="grp"><h3><button data-grp="${key}" data-fk="grp:${key}" aria-expanded="${isOpen}"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span>${icon(key, true)}${esc(name)}<small>${mine.length}${opts.shuffle ? " · shuffled" : ""}</small></button></h3>`;
     if (isOpen) { g += `<ul>`;
       for (const x of mine.slice(0, n)) { const nd = N[x.id], rdy = !readyOnly && ready.has(x.id);
         g += `<li><button class="pc${rdy ? " rdy" : ""}" data-pc="${esc(x.id)}" data-fk="pc:${esc(x.id)}" aria-pressed="${x.id === held}"${rdy ? ' title="Its parent is on the tree: it can be grown now"' : ""}>${icon(key, true)}<span class="px">` +
-          `${titleHtml(x.l)}<span class="m">${esc(x.l.meta)}</span>${!nd.q && nd.d ? `<span class="d">${esc(nd.d)}</span>` : ""}${tags(x.id)}` +
+          `${titleHtml(x.l)}<span class="m">${esc(x.l.meta)}</span>${!nd.q && nd.d ? `<span class="d">${esc(nd.d)}</span>` : ""}${tags(x.id)}${carryHtml(carried(st, x.id))}` +
           (rdy ? `<span class="sr">, can be grown now</span>` : "") + `</span><span class="grip" title="Drag to a branch">${GRIP}</span></button></li>`; }
       g += `</ul>` + (n < mine.length ? `<button class="plain morebtn" data-more="${key}" data-fk="more:${key}">Show ${Math.min(PAGE, mine.length - n)} more of the ${mine.length - n} left</button>` : ""); }
     g += `</section>`;
@@ -1157,7 +1179,7 @@ document.addEventListener("click", ev => {
   if (d.repo) { pickRepo(d.repo); save(); render(); }
   else if ("limb" in d) { pickLimb(d.limb || null); save(); render("here"); toStart(); }
   else if (d.pc) { held = held === d.pc ? null : d.pc; moving = null; ask = null; detail = null; heldMore = false; if (held) setSheet(false);
-    say(held ? "Now press the branch on the tree this one grows from." : ""); render(held ? "drop" : "pc:" + d.pc); }
+    say(held ? (carried(st, held) ? `A transplant: the ${brs(carried(st, held))} grown on it come${carried(st, held) === 1 ? "s" : ""} back with it. ` : "") + "Now press the branch on the tree this one grows from." : ""); render(held ? "drop" : "pc:" + d.pc); }
   else if (d.copy) { if (byHand === d.copy) { byHand = null; render(); } else copyRef(d.copy); }
   else if (d.at) { if (held || moving) press(d.at); else { detail = detail === d.at ? null : d.at; render(); } }
   else if (d.toggle) { if (open.has(d.toggle)) open.delete(d.toggle); else open.add(d.toggle); render(); }
