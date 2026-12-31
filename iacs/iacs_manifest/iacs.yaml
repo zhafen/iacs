@@ -522,8 +522,8 @@ iacs:
                                                 (forced continuation really happens;
                                                 stop_hook_active guards against re-firing on
                                                 the turn it itself causes) before relying on
-                                                it -- see iacs's own
-                                                .claude/hooks/session-checkin.sh.
+                                                it. iacs had such a check-in every 8 turns
+                                                and removed it at its user's request.
                                             - solution
                                     agentic_coding:
                                         data:

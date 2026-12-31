@@ -242,12 +242,6 @@ iacs_pr_size_hook:
     - how: How are PRs kept reviewable?
     - how_parent: iacs_pre_commit_hook
 
-iacs_session_checkin_hook:
-    - description: Periodically asks a Claude Code session to check its scope with the user.
-    - source_file: .claude/hooks/session-checkin.sh
-    - how: How do long sessions stay on scope?
-    - how_parent: iacs_ai_session_guidance
-
 # ---------------------------------------------------------------------------
 # Sub-groups inside Python modules and classes. A YAML entity names a Python
 # one by its display alias (the last two parts of its dotted key), e.g.
